@@ -1,0 +1,29 @@
+services:
+  lumen-store:
+    build:
+      context: ..
+      dockerfile: deploy/Dockerfile
+    image: lumen-store:latest
+    container_name: lumen-store
+    restart: always
+    ports:
+      - "8787:8787"
+    environment:
+      LUMEN_HOST: 0.0.0.0
+      LUMEN_PORT: 8787
+      # 同步间隔（秒），最小 60
+      LUMEN_SYNC_INTERVAL: "1800"
+      # 强烈建议：GitHub 匿名 API 限额 60 次/小时，配置令牌后 5000 次/小时
+      GITHUB_TOKEN: "${GITHUB_TOKEN:-}"
+      # 需要保护手动同步接口时设置
+      LUMEN_ADMIN_TOKEN: "${LUMEN_ADMIN_TOKEN:-}"
+    volumes:
+      - lumen-data:/app/data
+    healthcheck:
+      test: ["CMD", "python3", "-c", "import urllib.request,os,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:8787/api/health', timeout=4).status==200 else 1)"]
+      interval: 60s
+      timeout: 5s
+      retries: 3
+
+volumes:
+  lumen-data:

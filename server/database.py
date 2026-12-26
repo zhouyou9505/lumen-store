@@ -340,6 +340,18 @@ class Database:
                 ),
             )
 
+    def last_sync_finished_at(self) -> str | None:
+        """最近一次成功/部分成功同步的完成时间（ISO-8601 UTC）；没有则返回 None。"""
+        conn = self.connect()
+        try:
+            row = conn.execute(
+                "SELECT finished_at FROM sync_runs WHERE status IN ('ok', 'partial') "
+                "AND finished_at IS NOT NULL ORDER BY id DESC LIMIT 1"
+            ).fetchone()
+        finally:
+            conn.close()
+        return row["finished_at"] if row else None
+
     # ───────────────────────────── install events ─────────────────────────────
     def record_install_event(self, data: dict[str, Any]) -> dict[str, Any]:
         now = now_iso()

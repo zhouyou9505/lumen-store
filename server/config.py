@@ -30,6 +30,7 @@ class Config:
     admin_token: str
     http_timeout: float
     sync_workers: int
+    sync_on_start_grace: int = 600
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -55,4 +56,5 @@ class Config:
             admin_token=os.environ.get("LUMEN_ADMIN_TOKEN", "").strip(),
             http_timeout=float(os.environ.get("LUMEN_HTTP_TIMEOUT", "20")),
             sync_workers=int(os.environ.get("LUMEN_SYNC_WORKERS", "6")),
+            sync_on_start_grace=max(0, int(os.environ.get("LUMEN_SYNC_ON_START_GRACE", "600"))),
         )

@@ -40,6 +40,7 @@ python3 -m server.main                 # 默认监听 0.0.0.0:8787，数据目�
 | `--data-dir` / `LUMEN_DATA_DIR` | `./data` | SQLite 数据库（`lumen.db`）与图标缓存（`icons/`） |
 | `--sync-interval` / `LUMEN_SYNC_INTERVAL` | `1800` | 自动同步间隔（秒，最小 60） |
 | `--no-sync-on-start` / `LUMEN_SYNC_ON_START` | 开启 | 启动时是否立即同步 |
+| `LUMEN_SYNC_ON_START_GRACE` | `600` | 启动同步宽限（秒）：距上次成功同步不足该值时跳过启动同步，改按上次完成时间推算下一次（避免频繁重启重复消耗 GitHub 配额；设 0 关闭） |
 | `GITHUB_TOKEN` | 空 | GitHub 令牌，强烈建议配置（见「已知限制」） |
 | `LUMEN_ADMIN_TOKEN` | 空 | 设置后，`POST /api/sync` 需携带请求头 `X-Admin-Token` |
 | `LUMEN_HTTP_TIMEOUT` | `20` | 向上游抓取的单次超时（秒） |
@@ -50,6 +51,60 @@ python3 -m server.main                 # 默认监听 0.0.0.0:8787，数据目�
 ```bash
 GITHUB_TOKEN=ghp_xxx LUMEN_ADMIN_TOKEN=secret python3 -m server.main --port 8787
 ```
+
+---
+
+## 让它一直更新（7×24 常驻）
+
+更新有两个层面，机制不同：
+
+| 层面 | 谁负责 | 怎么保持 |
+| --- | --- | --- |
+| **资源库数据**（应用最新版本、下载地址、校验值） | 服务进程内置调度线程 | 进程活着就自动跑：启动时同步一次，之后每 `LUMEN_SYNC_INTERVAL` 秒（默认 1800，最小 60）同步一次；单次失败只记录为 `partial` / `error` 并写进「同步与安装动态」，调度线程不会退出。把服务做成常驻进程即可 |
+| **官网与仓库内容**（`site/`、`web/`、代码） | 人改 + GitHub Actions | 推送到 `main` 后 `.github/workflows/pages.yml` 自动把 `site/` 发布到 GitHub Pages（`gh-pages` 分支） |
+
+### 方式 A：systemd 常驻（推荐，Linux 本机/服务器）
+
+```bash
+bash deploy/install-service.sh                # 用户级：写入 ~/.config/systemd/user/ 并 enable --now
+# 可选：--port 9000  --interval 600  --system（系统级需 sudo） --uninstall（卸载）
+```
+
+脚本会：
+
+1. 生成环境文件 `~/.config/lumen-store/lumen.env`（端口、同步间隔、`GITHUB_TOKEN` 占位，已存在则不覆盖）；
+2. 渲染 `deploy/lumen-store.service`：`Restart=always`、`RestartSec=5`，崩溃 5 秒后自动拉起；
+3. `systemctl --user enable --now lumen-store` 并尝试 `loginctl enable-linger`（未登录也常驻；失败时按脚本提示加 `sudo`）。
+
+```bash
+systemctl --user status lumen-store          # 查看状态（应显示 active (running)、next_sync_at 每 30 分钟推进）
+journalctl --user -u lumen-store -f          # 查看同步日志
+systemctl --user restart lumen-store         # 重启（改了 env 文件后执行）
+curl -X POST http://127.0.0.1:8787/api/sync  # 不等定时，立即触发一次同步
+```
+
+### 方式 B：Docker（`restart: always`）
+
+```bash
+cd deploy && GITHUB_TOKEN=ghp_xxx docker compose up -d --build    # 数据在命名卷 lumen-data
+docker compose logs -f lumen-store
+```
+
+或直接：
+
+```bash
+docker build -f deploy/Dockerfile -t lumen-store .
+docker run -d --name lumen-store --restart always -p 8787:8787 \
+  -e GITHUB_TOKEN=ghp_xxx -v lumen-data:/app/data lumen-store
+```
+
+### 关键：配置 `GITHUB_TOKEN`，否则「定时更新」会经常是半成品
+
+GitHub REST API 匿名限额按出口 IP 共享：**60 次/小时**。内置 16 个 GitHub 来源每轮最多消耗 16 次（条件请求 304 不计数），也就是说同一 IP 下每小时最多完整同步 3 轮左右；一旦超额，当轮状态为 `partial`（Flathub 的 26 个来源照常更新，已同步数据保留，错误写进动态并在限额重置后自动恢复）。配置任意只读 `GITHUB_TOKEN`（classic 或 fine-grained，无需任何 scope）后限额变为 **5000 次/小时**，30 分钟一轮完全够用。
+
+### 在线演示实例的说明
+
+WorkBuddy 托管的演示（`https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R`）在无人访问时会休眠、访问时唤醒并**立即同步一次**，所以它适合体验而不适合当长期数据源；要 7×24 稳定更新，请用上面的 systemd 或 Docker 方式跑在自己的机器上，并把 `GITHUB_TOKEN` 配上。
 
 ---
 
@@ -208,6 +263,9 @@ lumen-store/
 │   ├── client_e2e.py       # 客户端端到端测试（本地夹具，无需外网）
 │   └── ui_e2e.mjs          # 浏览器端到端测试（无依赖 CDP 驱动 headless Chrome，并输出截图）
 ├── docs/screens/           # 界面截图
+├── deploy/                 # 常驻部署：lumen-store.service / install-service.sh / Dockerfile / docker-compose.yml
+├── .github/workflows/      # pages.yml：push main 自动把 site/ 发布到 GitHub Pages
+├── site/                   # 官网静态站（中文 / en / llms.txt / sitemap / robots）
 ├── data/                   # 运行时数据（lumen.db、icons/）
 └── README.md
 ```
@@ -235,7 +293,7 @@ python3 tests/server_checks.py
 
 ## 已知限制与注意事项
 
-1. **GitHub API 限流**：未认证请求每小时 60 次。首次同步 16 个 GitHub 来源够用，但如果在 1 小时内反复重启/手动同步，会返回速率上限错误，此时同步状态为 `partial`，Flathub 应用照常更新，已有数据保持不变，网页「同步与安装动态」会显示每个失败应用的原因与重置时间。**建议配置 `GITHUB_TOKEN`**（认证后 5000 次/小时），或调大 `LUMEN_SYNC_INTERVAL`。
+1. **GitHub API 限流**：未认证请求每小时 60 次。首次同步 16 个 GitHub 来源够用，但如果在 1 小时内反复重启/手动同步（已加 `LUMEN_SYNC_ON_START_GRACE` 默认 10 分钟宽限以减少重启触发），会返回速率上限错误，此时同步状态为 `partial`，Flathub 应用照常更新，已有数据保持不变，网页「同步与安装动态」会显示每个失败应用的原因与重置时间。**建议配置 `GITHUB_TOKEN`**（认证后 5000 次/小时），或调大 `LUMEN_SYNC_INTERVAL`。
 2. **Flatpak 应用依赖本机 `flatpak`**：Firefox、GIMP 等仅提供 Flatpak 资源。未安装 `flatpak` 时客户端会明确提示先安装；安装后重新执行即可。
 3. **下载速度取决于上游网络**：本轮开发环境访问 GitHub 资源域名极慢（约 7 KB/s），因此真实大文件下载未在开发环境完整跑完；下载/续传/校验/安装链路由 `tests/client_e2e.py` 用本地夹具完整验证，真实资源数据（名称、地址、大小、SHA-256）来自上游实时同步。在正常网络下直接执行 `lumen install <slug>` 即可。
 4. **`deb/rpm/pkg/flatpak` 的实际安装未在本机执行**（开发环境无免密提权且为避免修改本机系统），仅验证了 `--dry-run` 计划与命令生成；`archive` 与 `appimage` 的用户级安装已实测。首次真实安装系统包时若弹窗要求管理员密码属于正常现象。

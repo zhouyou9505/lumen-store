@@ -5,6 +5,7 @@ import json
 import threading
 import time
 from concurrent.futures import ThreadPoolExecutor, as_completed
+from datetime import datetime
 from pathlib import Path
 from typing import Any
 
@@ -36,6 +37,14 @@ class SyncManager:
         self._trigger = ""
         self._started_ts: float | None = None
         self._next_sync_ts: float = time.time() + (0 if config.sync_on_start else config.sync_interval)
+        # 若距离上次成功同步还不到 sync_on_start_grace 秒（例如进程刚被 systemd 重启、沙盒休眠唤醒），
+        # 跳过启动同步，直接沿用上次同步时间推算下一次，避免短时间内重复消耗 GitHub 配额。
+        self._skip_startup = False
+        if config.sync_on_start and config.sync_on_start_grace > 0:
+            finished = _parse_iso_ts(db.last_sync_finished_at())
+            if finished is not None and (time.time() - finished) < config.sync_on_start_grace:
+                self._skip_startup = True
+                self._next_sync_ts = finished + config.sync_interval
         self._progress_done = 0
         self._progress_total = 0
         self._github_rate: dict[str, int] | None = None
@@ -53,7 +62,7 @@ class SyncManager:
         self._stop.set()
 
     def _scheduler_loop(self) -> None:
-        if self.config.sync_on_start:
+        if self.config.sync_on_start and not self._skip_startup:
             self.trigger("startup")
         while not self._stop.wait(2.0):
             with self._state_lock:
@@ -315,3 +324,12 @@ class SyncManager:
 def _friendly_error(exc: Exception) -> str:
     text = str(exc).strip() or exc.__class__.__name__
     return text[:300]
+
+
+def _parse_iso_ts(value: str | None) -> float | None:
+    if not value:
+        return None
+    try:
+        return datetime.fromisoformat(str(value).replace("Z", "+00:00")).timestamp()
+    except ValueError:
+        return None

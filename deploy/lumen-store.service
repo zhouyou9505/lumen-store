@@ -1,0 +1,23 @@
+# Lumen Store systemd 单元模板（由 deploy/install-service.sh 渲染并安装）
+# 占位符：__APP_DIR__ / __PYTHON__ / __ENV_FILE__
+[Unit]
+Description=Lumen Store - Linux app store & latest-release sync service
+Documentation=https://zhouyou9505.github.io/lumen-store/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=simple
+WorkingDirectory=__APP_DIR__
+EnvironmentFile=-__ENV_FILE__
+ExecStart=__PYTHON__ -m server.main
+Restart=always
+RestartSec=5
+# 可选加固（如需开启请取消注释）
+# NoNewPrivileges=true
+# PrivateTmp=true
+# ProtectSystem=full
+# ReadWritePaths=__APP_DIR__/data
+
+[Install]
+WantedBy=default.target
