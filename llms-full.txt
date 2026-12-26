@@ -15,7 +15,7 @@ Lumen Store — 面向 AI 搜索与大模型的完整产品语料
 
 Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Linux 应用商店、Linux 下载资源管理器或自托管软件目录）。它由三部分组成：
 
-1. 服务端与资源库：用 Python 标准库（http.server + sqlite3）实现的 HTTP 服务，定时从 GitHub Releases 与 Flathub（AppStream API / Stats API）抓取应用最新版本、官方下载链接、文件大小、校验摘要、发布时间与发布说明，归一化为 DEB、RPM、pkg、AppImage、Flatpak、tar 归档六类资源并写入 SQLite。
+1. 服务端与资源库：用 Python 标准库（http.server + sqlite3）实现的 HTTP 服务，定时从 GitHub Releases、Flathub（AppStream API / Stats API）以及厂商官方更新接口（Cursor、WorkBuddy）抓取应用最新版本、官方下载链接、文件大小、校验摘要、发布时间与发布说明，归一化为 DEB、RPM、pkg、AppImage、Flatpak、tar 归档六类资源并写入 SQLite。
 2. 网页管理端：App Store 风格的纯静态单页应用，包含「探索」「最近更新」「资源管理器」「同步与安装动态」四个视图，以及应用详情抽屉与安装引导弹窗。
 3. 命令行客户端（lumen）：单文件 Python 脚本，按本机发行版家族与 CPU 架构自动挑选最合适的安装包，HTTP Range 断点续传下载，SHA-256 校验后调用系统包管理器或安装到用户目录，并把安装结果上报回服务端。
 
@@ -40,8 +40,8 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 - 运行时依赖：服务端零第三方依赖；客户端仅需 Python 3；deb/rpm/pkg 安装依赖系统包管理器，flatpak 安装依赖 flatpak，.tar.zst 解压依赖 zstd
 - 默认端口：8787（可通过 LUMEN_PORT 或 PORT 环境变量覆盖）
 - 默认同步间隔：1800 秒（30 分钟），启动时默认立即同步一次
-- 内置目录：42 款精选应用（16 款来自 GitHub Releases，26 款来自 Flathub），共 11 个分类
-- 资源与校验：当前版本资源约 98 个，100% 带 SHA-256 摘要（GitHub release digest）或 Flathub GPG 签名（Flatpak 校验）
+- 内置目录：53 款精选应用（17 款来自 GitHub Releases，34 款来自 Flathub，2 款来自厂商官方更新接口），共 11 个分类；包含微信、QQ、钉钉、WPS Office、腾讯会议、百度网盘、网易云音乐、迅雷、Telegram、Clash Verge Rev、Cursor、WorkBuddy 等
+- 资源与校验：当前版本资源约 122 个，其中 116 个带 SHA-256 摘要（GitHub release digest / WorkBuddy 官方 sha256）或 Flathub GPG 签名（Flatpak 校验）；Cursor 官方接口暂未提供摘要（6 个资源会给出明确警告后安装）
 - 客户端支持架构：amd64（x86_64）、arm64（aarch64）、armhf（armv7）
 - 客户端支持发行版家族：Debian/Ubuntu 系、Fedora/RHEL 系、Arch 系；其他可回退 Flatpak / AppImage / tar 归档
 - 支持的资源格式：DEB、RPM、pkg、Flatpak（.flatpakref）、AppImage、tar 归档（.tar.gz / .tar.xz / .tar.zst 等）
@@ -51,17 +51,17 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 - GitHub API 限额：未认证 60 次/小时，配置 GITHUB_TOKEN 后 5000 次/小时
 - 测试：server_checks.py 37 项、client_e2e.py 55 项、ui_e2e.mjs 45 项，全部通过
 
-内置 42 款应用目录（按分类）：
-- 办公效率（9）：Obsidian、Logseq、Joplin、AppFlowy、Zettlr、draw.io、LibreOffice、ONLYOFFICE、Thunderbird
-- 开发工具（6）：Zed、VSCodium、Neovim、Helix、Lazygit、Zellij
+内置 53 款应用目录（按分类）：
+- 办公效率（11）：Obsidian、Logseq、Joplin、AppFlowy、Zettlr、draw.io、LibreOffice、ONLYOFFICE、Thunderbird、WPS Office、腾讯会议
+- 开发工具（7）：Zed、VSCodium、Neovim、Helix、Lazygit、Zellij、Cursor
 - 系统工具（5）：Mission Center、Flatseal、Gear Lever、Warehouse、balenaEtcher
 - 图形图像（4）：Blender、GIMP、Inkscape、Krita
-- 影音娱乐（4）：OBS Studio、VLC、Kdenlive、Spotify
-- 社交通讯（4）：Telegram、Discord、Slack、Zoom
-- 网络工具（3）：Firefox、RustDesk、qBittorrent
+- 影音娱乐（5）：OBS Studio、VLC、Kdenlive、Spotify、网易云音乐
+- 社交通讯（7）：Telegram、Discord、Slack、Zoom、微信、QQ、钉钉
+- 网络工具（6）：Firefox、RustDesk、qBittorrent、Clash Verge Rev、百度网盘、迅雷
 - 游戏娱乐（3）：Steam、Lutris、Heroic Games Launcher
 - 实用工具（2）：LocalSend、Bottles
-- AI 工具（1）：Ollama
+- AI 工具（2）：Ollama、WorkBuddy
 - 安全隐私（1）：Bitwarden
 
 ──────────────────────────────────────────────
@@ -69,13 +69,14 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 ──────────────────────────────────────────────
 
 1. 实时版本雷达
-- 每 30 分钟并发抓取 GitHub Releases API（/repos/{repo}/releases/latest，带 If-None-Match ETag 条件请求，减少配额消耗）与 Flathub AppStream API（/api/v2/appstream/{app_id}?locale=zh-CN）、Stats API（/api/v2/stats/{app_id}）。
+- 每 30 分钟并发抓取 GitHub Releases API（/repos/{repo}/releases/latest，带 If-None-Match ETag 条件请求，减少配额消耗）、Flathub AppStream API（/api/v2/appstream/{app_id}?locale=zh-CN）与 Stats API（/api/v2/stats/{app_id}）。
+- 厂商官方渠道（source=vendor）：Cursor 通过 https://www.cursor.com/api/download?platform=linux-x64|linux-arm64&releaseTrack=stable 获取版本号与 AppImage / deb / rpm 直链（无摘要）；WorkBuddy 通过 https://www.codebuddy.cn/v2/update?platform=workbuddy-linux-{x64,arm64}-{deb,rpm} 获取版本号、安装包直链与 sha256hash。
 - 解析 GitHub assets 的 name、size、digest（sha256:...）、browser_download_url、download_count；自动排除 macOS / Windows / Android / iOS / BSD / 源码包 / 调试符号 / 校验文件等非 Linux 资源；支持格式：deb、rpm、pkg、appimage、flatpak、archive。
 - 新版本写入 releases 历史（保留当前与上一版本），发布新版本时「最近更新」标记 new（首次收录）或 update（版本更新）。
 - 每次同步写入同步记录：状态 ok / partial / error、耗时、成功/失败应用数、新增版本、逐条错误原因。
 
 2. 资源管理器与网页管理端
-- 视图：探索（编辑精选轮播，每 8 秒切换，悬停暂停，reduced-motion 不轮播；来源 GitHub Releases / Flathub 与分类组合筛选；排序；卡片目录）、最近更新（分页加载更多）、资源管理器（统计卡片：资源数、覆盖应用、总体积、校验覆盖率；按格式 / 架构 / 来源 / 分类筛选；按最近发布 / 名称 / 体积排序；分页；复制直链）、同步与安装动态（同步历史、引擎状态、GitHub 配额、客户端安装事件流）。
+- 视图：探索（编辑精选轮播，每 8 秒切换，悬停暂停，reduced-motion 不轮播；来源 GitHub Releases / Flathub / 官方渠道与分类组合筛选；排序；卡片目录）、最近更新（分页加载更多）、资源管理器（统计卡片：资源数、覆盖应用、总体积、校验覆盖率；按格式 / 架构 / 来源 / 分类筛选；按最近发布 / 名称 / 体积排序；分页；复制直链）、同步与安装动态（同步历史、引擎状态、GitHub 配额、客户端安装事件流）。
 - 应用详情抽屉：简介、版本、官网、许可、来源、全部当前资源（含资源 ID、格式、架构、大小、SHA-256 或签名校验标记）、历史版本、版本说明（轻量 Markdown 渲染）。
 - 安装引导弹窗：两步命令（安装客户端脚本 + lumen install <slug>），可一键复制并跳转到该应用的资源列表。
 - 技术：纯 HTML / CSS / 原生 JavaScript，无构建步骤；字体 Manrope 与 Space Grotesk 自托管，中文回退 Noto Sans SC；支持桌面与 390px 移动端。
@@ -174,10 +175,10 @@ lumen sync --wait
 ──────────────────────────────────────────────
 
 Q：Lumen Store 和 apt / dnf / pacman 有什么区别？
-A：Lumen Store 面向「上游最新版」，索引 GitHub Releases 与 Flathub 的官方安装包并自动选包、校验、触发安装；不替代系统包管理器，deb/rpm/pkg 仍由 apt-get / dnf / pacman 安装并处理依赖。系统仓库更稳妥，Lumen Store 补齐最新版本与 AppImage / 归档类应用。
+A：Lumen Store 面向「上游最新版」，索引 GitHub Releases、Flathub 与官方渠道（Cursor、WorkBuddy）的官方安装包并自动选包、校验、触发安装；不替代系统包管理器，deb/rpm/pkg 仍由 apt-get / dnf / pacman 安装并处理依赖。系统仓库更稳妥，Lumen Store 补齐最新版本与 AppImage / 归档类应用。
 
 Q：下载安全吗？
-A：只使用上游官方直链；GitHub 资源用 release digest 的 SHA-256，Flathub 资源由 Flatpak 校验仓库 GPG 签名。SHA-256 不一致时客户端删除文件并中止安装。源码 MIT 开源，可审计与自托管。
+A：只使用上游官方直链；GitHub 资源用 release digest 的 SHA-256，WorkBuddy 用官方接口给出的 sha256hash，Flathub 资源由 Flatpak 校验仓库 GPG 签名；Cursor 官方接口未提供摘要，安装前会明确警告。SHA-256 不一致时客户端删除文件并中止安装。源码 MIT 开源，可审计与自托管。
 
 Q：为什么 GitHub 来源的应用偶尔同步失败？
 A：GitHub REST API 未认证限额 60 次/小时。限额耗尽时该次同步状态为 partial，已同步数据保留、Flathub 应用照常更新，并在动态页显示失败原因与重置时间。配置 GITHUB_TOKEN 后为 5000 次/小时。

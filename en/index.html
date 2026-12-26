@@ -4,8 +4,8 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Lumen Store — Self-hosted Linux app store that tracks the latest upstream releases</title>
-  <meta name="description" content="Lumen Store is an open-source Linux software manager: a self-hosted server syncs the latest versions and official download links from GitHub Releases and Flathub into one resource catalog, and a single-file CLI picks the right package for your distro and CPU, resumes downloads, verifies SHA-256, and installs DEB, RPM, pkg, Flatpak, AppImage or tar archives.">
-  <meta name="keywords" content="Lumen Store,Linux app store,Linux software manager,self-hosted,apt,dnf,pacman,Flatpak,AppImage,GitHub Releases,Flathub,checksum,SHA-256,CLI installer,open source">
+  <meta name="description" content="Lumen Store is an open-source Linux software manager: a self-hosted server syncs the latest versions and official download links from GitHub Releases, Flathub and vendor APIs into one resource catalog, and a single-file CLI picks the right package for your distro and CPU, resumes downloads, verifies SHA-256, and installs DEB, RPM, pkg, Flatpak, AppImage or tar archives.">
+  <meta name="keywords" content="Lumen Store,Linux app store,Linux software manager,self-hosted,apt,dnf,pacman,Flatpak,AppImage,GitHub Releases,Flathub,WeChat,QQ,DingTalk,WPS,Clash Verge,Cursor,WorkBuddy,checksum,SHA-256,CLI installer,open source">
   <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
   <meta name="theme-color" content="#F3F1EA">
   <link rel="canonical" href="https://zhouyou9505.github.io/lumen-store/en/">
@@ -23,14 +23,14 @@
   <meta property="og:locale" content="en_US">
   <meta property="og:locale:alternate" content="zh_CN">
   <meta property="og:title" content="Lumen Store — Keep your Linux apps on the latest release">
-  <meta property="og:description" content="Self-hosted Linux app store: syncs GitHub Releases and Flathub, picks the right package for your distro, verifies SHA-256 and installs it. Open source, MIT.">
+  <meta property="og:description" content="Self-hosted Linux app store: syncs GitHub Releases, Flathub and vendor APIs, picks the right package for your distro, verifies SHA-256 and installs it. Open source, MIT.">
   <meta property="og:url" content="https://zhouyou9505.github.io/lumen-store/en/">
   <meta property="og:image" content="https://zhouyou9505.github.io/lumen-store/assets/og-cover.png">
   <meta property="og:image:width" content="1200">
   <meta property="og:image:height" content="630">
   <meta name="twitter:card" content="summary_large_image">
   <meta name="twitter:title" content="Lumen Store — Keep your Linux apps on the latest release">
-  <meta name="twitter:description" content="Self-hosted Linux app store + CLI installer. Syncs GitHub Releases and Flathub, verifies SHA-256, installs DEB/RPM/pkg/Flatpak/AppImage/tar.">
+  <meta name="twitter:description" content="Self-hosted Linux app store + CLI installer. Syncs GitHub Releases, Flathub and vendor APIs, verifies SHA-256, installs DEB/RPM/pkg/Flatpak/AppImage/tar.">
   <meta name="twitter:image" content="https://zhouyou9505.github.io/lumen-store/assets/og-cover.png">
 
   <script type="application/ld+json">
@@ -60,10 +60,10 @@
         "codeRepository": "https://github.com/zhouyou9505/lumen-store",
         "url": "https://zhouyou9505.github.io/lumen-store/en/",
         "downloadUrl": "https://github.com/zhouyou9505/lumen-store",
-        "description": "An open-source (MIT) Linux software manager: a Python standard-library server periodically syncs the latest versions and official download links from GitHub Releases and Flathub into a SQLite catalog, with a web resource manager and REST API; a single-file CLI (lumen) picks the best package for the local distribution and architecture, resumes downloads with HTTP Range, verifies SHA-256, installs via apt/dnf/pacman/flatpak or user-level AppImage and tar archives, and reports results back.",
+        "description": "An open-source (MIT) Linux software manager: a Python standard-library server periodically syncs the latest versions and official download links from GitHub Releases, Flathub and vendor APIs into a SQLite catalog, with a web resource manager and REST API; a single-file CLI (lumen) picks the best package for the local distribution and architecture, resumes downloads with HTTP Range, verifies SHA-256, installs via apt/dnf/pacman/flatpak or user-level AppImage and tar archives, and reports results back.",
         "softwareRequirements": "Python 3.10+ (standard library only); Linux; optional apt-get/dpkg, dnf/yum/zypper/rpm, pacman, flatpak, zstd",
         "featureList": [
-          "Syncs GitHub Releases and Flathub every 30 minutes",
+          "Syncs GitHub Releases, Flathub and vendor APIs every 30 minutes",
           "Web resource catalog with format, architecture, source and category filters",
           "Automatic package selection for Debian, Fedora/RHEL and Arch families",
           "HTTP Range resume and SHA-256 verification with hard fail on mismatch",
@@ -81,7 +81,7 @@
           {
             "@type": "Question",
             "name": "What is Lumen Store?",
-            "acceptedAnswer": { "@type": "Answer", "text": "Lumen Store is an open-source (MIT) Linux software manager made of three parts: a self-hosted server that periodically syncs the latest versions and official download links from GitHub Releases and Flathub; a web resource manager with an app-store style UI; and a single-file CLI client (lumen) that picks the right package, resumes downloads, verifies SHA-256 and installs it on your Linux machine." }
+            "acceptedAnswer": { "@type": "Answer", "text": "Lumen Store is an open-source (MIT) Linux software manager made of three parts: a self-hosted server that periodically syncs the latest versions and official download links from GitHub Releases, Flathub and vendor APIs; a web resource manager with an app-store style UI; and a single-file CLI client (lumen) that picks the right package, resumes downloads, verifies SHA-256 and installs it on your Linux machine." }
           },
           {
             "@type": "Question",
@@ -179,7 +179,7 @@
           <span class="pill"><span class="dot" aria-hidden="true"></span> Open source · Self-hosted · Linux software manager</span>
           <h1 id="hero-title">Keep your Linux apps on the <mark>latest release</mark>.</h1>
           <p class="hero-lede">
-            Lumen Store watches <strong>GitHub Releases</strong> and <strong>Flathub</strong> for new versions and official download links, keeps them in one resource catalog, and ships a CLI that picks the right package for your distribution and CPU, resumes the download, verifies SHA-256 and installs it.
+            Lumen Store watches <strong>GitHub Releases</strong>, <strong>Flathub</strong> and official vendor APIs (Cursor, WorkBuddy) for new versions and official download links, keeps them in one resource catalog, and ships a CLI that picks the right package for your distribution and CPU, resumes the download, verifies SHA-256 and installs it.
           </p>
           <div class="hero-cta">
             <a class="btn btn-dark" href="#install">
@@ -223,7 +223,7 @@
           </div>
           <span class="float-badge b1">
             <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
-            42 apps · 98 latest assets
+            53 apps · 122 latest assets
           </span>
           <span class="float-badge b2">
             <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
@@ -236,20 +236,20 @@
     <section class="stats" aria-label="Project facts">
       <div class="wrap stats-grid">
         <div class="stat">
-          <div class="stat-num">42<small>apps</small></div>
+          <div class="stat-num">53<small>apps</small></div>
           <p class="stat-label">Curated catalog, synced out of the box</p>
         </div>
         <div class="stat">
-          <div class="stat-num">98<small>assets</small></div>
+          <div class="stat-num">122<small>assets</small></div>
           <p class="stat-label">Current-version downloads in one catalog</p>
         </div>
         <div class="stat">
-          <div class="stat-num">100<small>%</small></div>
-          <p class="stat-label">Assets with SHA-256 digest or GPG signature</p>
+          <div class="stat-num">95<small>%</small></div>
+          <p class="stat-label">Assets with SHA-256 digest or GPG signature (116 / 122)</p>
         </div>
         <div class="stat">
-          <div class="stat-num">2<small>upstreams</small></div>
-          <p class="stat-label">GitHub Releases + Flathub, synced live</p>
+          <div class="stat-num">3<small>sources</small></div>
+          <p class="stat-label">GitHub + Flathub + vendor APIs, synced live</p>
         </div>
       </div>
     </section>
@@ -265,12 +265,12 @@
           <article class="feature reveal">
             <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></div>
             <h3>Release radar</h3>
-            <p>Every 30 minutes the server queries GitHub Releases (with ETag conditional requests) and the Flathub AppStream API, updating the catalog with versions, publish dates and release notes as they appear.</p>
+            <p>Every 30 minutes the server queries GitHub Releases (with ETag conditional requests), the Flathub AppStream API and the official update endpoints of Cursor and WorkBuddy, updating the catalog with versions, publish dates and release notes as they appear.</p>
           </article>
           <article class="feature reveal">
             <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></div>
             <h3>One resource catalog</h3>
-            <p>Every current download link per app in a single place: filter by format, architecture, source or category, copy the direct link, and see whether it is verified by SHA-256 or a Flathub GPG signature.</p>
+            <p>53 curated apps — including WeChat, QQ, DingTalk, WPS Office, Clash Verge Rev, Cursor and WorkBuddy — with every current download link in a single place: filter by format, architecture, source or category, copy the direct link, and see whether it is verified by SHA-256 or a Flathub GPG signature.</p>
           </article>
           <article class="feature reveal">
             <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg></div>
@@ -413,7 +413,7 @@
               <div class="istep-idx" aria-hidden="true">1</div>
               <div class="istep-body">
                 <h3>Start the server <small>listens on 0.0.0.0:8787, syncs once at startup</small></h3>
-                <p>Clone and run with plain Python — nothing to install. On startup it fetches the latest releases and assets from GitHub Releases and Flathub into SQLite.</p>
+                <p>Clone and run with plain Python — nothing to install. On startup it fetches the latest releases and assets from GitHub Releases, Flathub and vendor APIs into SQLite.</p>
                 <div class="codeblock">
                   <pre><code><span class="cmt"># clone and start (default port 8787, data in ./data)</span>
 git clone https://github.com/zhouyou9505/lumen-store.git
@@ -482,7 +482,7 @@ lumen sync --wait" aria-label="Copy common client commands">
           <details class="faq-item reveal" open>
             <summary>What is Lumen Store?<span class="plus" aria-hidden="true"></span></summary>
             <div class="faq-body">
-              <p>Lumen Store is an open-source (MIT) Linux software manager made of three parts: a self-hosted server that periodically syncs the latest versions and official download links from GitHub Releases and Flathub; a web resource manager with an app-store style UI; and a single-file CLI client (<code>lumen</code>) that picks the right package, resumes downloads, verifies SHA-256 and installs it on your Linux machine.</p>
+              <p>Lumen Store is an open-source (MIT) Linux software manager made of three parts: a self-hosted server that periodically syncs the latest versions and official download links from GitHub Releases, Flathub and vendor APIs; a web resource manager with an app-store style UI; and a single-file CLI client (<code>lumen</code>) that picks the right package, resumes downloads, verifies SHA-256 and installs it on your Linux machine.</p>
             </div>
           </details>
           <details class="faq-item reveal">
@@ -512,7 +512,7 @@ lumen sync --wait" aria-label="Copy common client commands">
           <details class="faq-item reveal">
             <summary>Why does GitHub sometimes fail to sync?<span class="plus" aria-hidden="true"></span></summary>
             <div class="faq-body">
-              <p>The unauthenticated GitHub REST API allows 60 requests per hour. The first sync covers the 16 built-in GitHub apps, but repeated syncs within an hour can hit the limit. The run is then marked <code>partial</code>: existing data is kept, Flathub apps still refresh, and the activity view lists each failure with the reset time. Setting <code>GITHUB_TOKEN</code> raises the limit to 5000 requests per hour.</p>
+              <p>The unauthenticated GitHub REST API allows 60 requests per hour. The first sync covers the 17 built-in GitHub apps, but repeated syncs within an hour can hit the limit. The run is then marked <code>partial</code>: existing data is kept, Flathub apps still refresh, and the activity view lists each failure with the reset time. Setting <code>GITHUB_TOKEN</code> raises the limit to 5000 requests per hour.</p>
             </div>
           </details>
         </div>
@@ -549,7 +549,7 @@ lumen sync --wait" aria-label="Copy common client commands">
             <img src="../favicon.svg" alt="" width="34" height="34">
             <span class="brand-text">Lumen<small>LINUX APP STORE</small></span>
           </a>
-          <p>An open-source Linux software manager: a real-time catalog of GitHub Releases and Flathub assets, plus a CLI that selects, verifies and installs them.</p>
+          <p>An open-source Linux software manager: a real-time catalog of GitHub Releases, Flathub and vendor APIs assets, plus a CLI that selects, verifies and installs them.</p>
         </div>
         <div class="footer-col">
           <h3>Product</h3>
