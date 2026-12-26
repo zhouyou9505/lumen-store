@@ -1,0 +1,16 @@
+# Python
+__pycache__/
+*.py[cod]
+
+# 运行数据（SQLite 数据库与 WAL；data/icons 图标缓存保留）
+data/*.db
+data/*.db-*
+data/*.sqlite
+data/*.sqlite-*
+
+# 工具与本地环境
+.workbuddy/
+.wbapp_*
+.DS_Store
+*.log
+node_modules/

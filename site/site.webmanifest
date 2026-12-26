@@ -1,0 +1,14 @@
+{
+  "name": "Lumen Store — Linux 应用商店与资源管理器",
+  "short_name": "Lumen Store",
+  "description": "实时追踪 GitHub Releases 与 Flathub 最新版本与下载链接的开源 Linux 软件管理工具。",
+  "lang": "zh-CN",
+  "start_url": "./",
+  "scope": "./",
+  "display": "standalone",
+  "background_color": "#F3F1EA",
+  "theme_color": "#F3F1EA",
+  "icons": [
+    { "src": "favicon.svg", "sizes": "any", "type": "image/svg+xml", "purpose": "any" }
+  ]
+}

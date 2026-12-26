@@ -1,0 +1,151 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lumen · Linux 应用商店</title>
+  <meta name="description" content="Lumen Store —— 实时同步 GitHub Releases 与 Flathub 的 Linux 应用商店与下载资源管理器。">
+  <meta name="theme-color" content="#F3F1EA">
+  <link rel="icon" href="/favicon.svg" type="image/svg+xml">
+  <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="stylesheet" href="/styles.css">
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <!-- ───────────── icon sprite ───────────── -->
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="i-search" viewBox="0 0 24 24"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.6-3.6"/></symbol>
+      <symbol id="i-compass" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="m15.5 8.5-2 5-5 2 2-5z"/></symbol>
+      <symbol id="i-sparkles" viewBox="0 0 24 24"><path d="M11 3l1.7 4.8L17.5 9.5l-4.8 1.7L11 16l-1.7-4.8L4.5 9.5l4.8-1.7z"/><path d="M18.5 14.5l.8 2.2 2.2.8-2.2.8-.8 2.2-.8-2.2-2.2-.8 2.2-.8z"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.4-4.7L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.4 4.7L20 16"/><path d="M20 20v-4h-4"/></symbol>
+      <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 3v12"/><path d="m7 10 5 5 5-5"/><path d="M4 20h16"/></symbol>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"/><path d="m9 12 2.2 2.2L15 10"/></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4.5"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-chevron-left" viewBox="0 0 24 24"><path d="m14 6-6 6 6 6"/></symbol>
+      <symbol id="i-chevron-right" viewBox="0 0 24 24"><path d="m10 6 6 6-6 6"/></symbol>
+      <symbol id="i-chevron-down" viewBox="0 0 24 24"><path d="m6 9 6 6 6-6"/></symbol>
+      <symbol id="i-chevron-up" viewBox="0 0 24 24"><path d="m6 15 6-6 6 6"/></symbol>
+      <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 13a5 5 0 0 0 7.5.5l2-2a5 5 0 0 0-7-7l-1.2 1.2"/><path d="M14 11a5 5 0 0 0-7.5-.5l-2 2a5 5 0 0 0 7 7l1.2-1.2"/></symbol>
+      <symbol id="i-info" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 11v5"/><path d="M12 8h.01"/></symbol>
+      <symbol id="i-alert" viewBox="0 0 24 24"><path d="M12 4 3 20h18z"/><path d="M12 10v4"/><path d="M12 17h.01"/></symbol>
+      <symbol id="i-wifi-off" viewBox="0 0 24 24"><path d="m3 3 18 18"/><path d="M8.5 8.5A11 11 0 0 1 21 9"/><path d="M5 12.5a11 11 0 0 1 2-1.6"/><path d="M8.5 16a6 6 0 0 1 7 0"/><path d="M12 20h.01"/></symbol>
+      <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="m12 3 9 5v8l-9 5-9-5V8z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
+      <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M5 15c-1 2-1 4-1 4s2 0 4-1"/><path d="M9 15l-3-3c2-5 6-8 12-8 0 6-3 10-8 12z"/><circle cx="14.5" cy="9.5" r="1.5"/><path d="M7 12H4l2-4h3"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 5-3 14"/></symbol>
+    </defs>
+  </svg>
+
+  <div class="app-shell">
+    <!-- ───────────── sidebar ───────────── -->
+    <aside class="sidebar" aria-label="主导航">
+      <a class="brand" href="#/explore" aria-label="Lumen 应用商店首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 32 32"><rect width="32" height="32" rx="9.5" fill="#141713"/><path d="M7 21.5a9 9 0 0 1 18 0" fill="none" stroke="#C8F250" stroke-width="3.2" stroke-linecap="round"/><circle cx="16" cy="11.2" r="2.2" fill="#C8F250"/><path d="M16 5.4v1.3M9.2 8.3l.9.9M22.8 8.3l-.9.9" stroke="#C8F250" stroke-width="1.9" stroke-linecap="round"/></svg>
+        </span>
+        <span class="brand-text">
+          <span class="brand-name">lumen</span>
+          <span class="brand-sub">Linux App Store</span>
+        </span>
+      </a>
+
+      <nav class="nav" aria-label="页面">
+        <p class="nav-label">发现</p>
+        <a class="nav-item" href="#/explore" data-nav="explore">
+          <svg class="ico"><use href="#i-compass"/></svg><span class="nav-text">探索</span>
+        </a>
+        <a class="nav-item" href="#/updates" data-nav="updates">
+          <svg class="ico"><use href="#i-sparkles"/></svg><span class="nav-text">最近更新</span>
+          <span class="nav-badge" id="nav-updates-count" hidden>0</span>
+        </a>
+        <p class="nav-label">管理</p>
+        <a class="nav-item" href="#/resources" data-nav="resources">
+          <svg class="ico"><use href="#i-layers"/></svg><span class="nav-text">资源管理器</span>
+          <span class="nav-badge" id="nav-resources-count" hidden>0</span>
+        </a>
+        <a class="nav-item" href="#/activity" data-nav="activity">
+          <svg class="ico"><use href="#i-activity"/></svg><span class="nav-text">同步与安装动态</span>
+        </a>
+      </nav>
+
+      <div class="side-sources">
+        <p class="nav-label">软件源</p>
+        <button class="source-link" type="button" data-action="filter-source" data-source="github" title="只看 GitHub Releases 应用">
+          <span class="src-logo src-github">G</span><span class="src-name">GitHub Releases</span><span class="src-count" data-src-count="github">—</span>
+        </button>
+        <button class="source-link" type="button" data-action="filter-source" data-source="flathub" title="只看 Flathub 应用">
+          <span class="src-logo src-flathub">F</span><span class="src-name">Flathub</span><span class="src-count" data-src-count="flathub">—</span>
+        </button>
+        <div class="source-live"><span class="dot-live" id="side-source-dot"></span><span id="side-sync-text">正在连接服务…</span></div>
+      </div>
+
+      <div class="sidebar-foot">
+        <div class="server-card" id="server-card">
+          <div class="server-row">
+            <span class="dot-live lime" id="server-dot"></span>
+            <strong id="server-state">服务在线</strong>
+            <span class="server-ver">v1.0</span>
+          </div>
+          <code class="server-url" id="server-url" title="当前服务地址">127.0.0.1:8787</code>
+          <button class="btn btn-accent btn-sm btn-block" type="button" data-action="install-guide">获取客户端</button>
+        </div>
+      </div>
+    </aside>
+
+    <!-- ───────────── main column ───────────── -->
+    <div class="main-wrap">
+      <header class="topbar">
+        <div class="search-box" role="search">
+          <svg class="ico search-ico"><use href="#i-search"/></svg>
+          <input id="global-search" type="search" placeholder="搜索应用、工具或分类…" autocomplete="off" spellcheck="false" aria-label="搜索应用">
+          <kbd class="search-kbd" title="按 / 聚焦搜索">/</kbd>
+        </div>
+        <div class="topbar-actions">
+          <div class="freshness" id="freshness" title="数据新鲜度">
+            <span class="dot-live" id="freshness-dot"></span>
+            <span id="freshness-text">连接中…</span>
+          </div>
+          <button class="btn btn-dark sync-btn" type="button" id="sync-btn" data-action="sync">
+            <svg class="ico"><use href="#i-refresh"/></svg><span id="sync-btn-text">立即同步</span>
+          </button>
+        </div>
+      </header>
+
+      <main id="main" class="main" tabindex="-1">
+        <div id="view" class="view"></div>
+      </main>
+
+      <footer class="footer">
+        <span>Lumen Store · 让每一款 Linux 软件，都停在最新版。</span>
+        <span class="footer-links">
+          <a href="/api/status" target="_blank" rel="noopener">状态 API</a>
+          <a href="/api/resources?limit=5" target="_blank" rel="noopener">资源 API</a>
+          <span class="footer-dot">·</span>
+          <span>链接均指向官方发布源</span>
+        </span>
+      </footer>
+    </div>
+  </div>
+
+  <div id="drawer-root"></div>
+  <div id="modal-root"></div>
+  <div id="toast-root" class="toast-root" aria-live="polite" aria-atomic="true"></div>
+
+  <noscript>
+    <div class="noscript">Lumen 管理端需要启用 JavaScript 才能浏览应用与资源库。</div>
+  </noscript>
+  <script src="/app.js" defer></script>
+</body>
+</html>
