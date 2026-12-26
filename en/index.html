@@ -1,0 +1,602 @@
+<!DOCTYPE html>
+<html lang="en" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lumen Store — Self-hosted Linux app store that tracks the latest upstream releases</title>
+  <meta name="description" content="Lumen Store is an open-source Linux software manager: a self-hosted server syncs the latest versions and official download links from GitHub Releases and Flathub into one resource catalog, and a single-file CLI picks the right package for your distro and CPU, resumes downloads, verifies SHA-256, and installs DEB, RPM, pkg, Flatpak, AppImage or tar archives.">
+  <meta name="keywords" content="Lumen Store,Linux app store,Linux software manager,self-hosted,apt,dnf,pacman,Flatpak,AppImage,GitHub Releases,Flathub,checksum,SHA-256,CLI installer,open source">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+  <meta name="theme-color" content="#F3F1EA">
+  <link rel="canonical" href="https://zhouyou9505.github.io/lumen-store/en/">
+  <link rel="alternate" hreflang="zh-CN" href="https://zhouyou9505.github.io/lumen-store/">
+  <link rel="alternate" hreflang="en" href="https://zhouyou9505.github.io/lumen-store/en/">
+  <link rel="alternate" hreflang="x-default" href="https://zhouyou9505.github.io/lumen-store/">
+  <link rel="alternate" type="text/plain" href="../llms.txt" title="llms.txt">
+  <link rel="icon" href="../favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="../site.webmanifest">
+  <link rel="preload" href="../assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="../assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lumen Store">
+  <meta property="og:locale" content="en_US">
+  <meta property="og:locale:alternate" content="zh_CN">
+  <meta property="og:title" content="Lumen Store — Keep your Linux apps on the latest release">
+  <meta property="og:description" content="Self-hosted Linux app store: syncs GitHub Releases and Flathub, picks the right package for your distro, verifies SHA-256 and installs it. Open source, MIT.">
+  <meta property="og:url" content="https://zhouyou9505.github.io/lumen-store/en/">
+  <meta property="og:image" content="https://zhouyou9505.github.io/lumen-store/assets/og-cover.png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Lumen Store — Keep your Linux apps on the latest release">
+  <meta name="twitter:description" content="Self-hosted Linux app store + CLI installer. Syncs GitHub Releases and Flathub, verifies SHA-256, installs DEB/RPM/pkg/Flatpak/AppImage/tar.">
+  <meta name="twitter:image" content="https://zhouyou9505.github.io/lumen-store/assets/og-cover.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebPage",
+        "@id": "https://zhouyou9505.github.io/lumen-store/en/#webpage",
+        "url": "https://zhouyou9505.github.io/lumen-store/en/",
+        "name": "Lumen Store — Self-hosted Linux app store that tracks the latest upstream releases",
+        "inLanguage": "en",
+        "isPartOf": { "@id": "https://zhouyou9505.github.io/lumen-store/#website" },
+        "about": { "@id": "https://zhouyou9505.github.io/lumen-store/#software" },
+        "description": "Lumen Store is an open-source Linux software manager with a self-hosted catalog server and a single-file CLI that selects, downloads, verifies and installs packages."
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://zhouyou9505.github.io/lumen-store/#software",
+        "name": "Lumen Store",
+        "alternateName": ["Lumen", "Lumen Linux App Store", "Lumen Linux Software Manager"],
+        "applicationCategory": "DeveloperApplication",
+        "operatingSystem": "Linux (Ubuntu, Debian, Fedora, RHEL, Arch Linux and more)",
+        "softwareVersion": "1.0.0",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "codeRepository": "https://github.com/zhouyou9505/lumen-store",
+        "url": "https://zhouyou9505.github.io/lumen-store/en/",
+        "downloadUrl": "https://github.com/zhouyou9505/lumen-store",
+        "description": "An open-source (MIT) Linux software manager: a Python standard-library server periodically syncs the latest versions and official download links from GitHub Releases and Flathub into a SQLite catalog, with a web resource manager and REST API; a single-file CLI (lumen) picks the best package for the local distribution and architecture, resumes downloads with HTTP Range, verifies SHA-256, installs via apt/dnf/pacman/flatpak or user-level AppImage and tar archives, and reports results back.",
+        "softwareRequirements": "Python 3.10+ (standard library only); Linux; optional apt-get/dpkg, dnf/yum/zypper/rpm, pacman, flatpak, zstd",
+        "featureList": [
+          "Syncs GitHub Releases and Flathub every 30 minutes",
+          "Web resource catalog with format, architecture, source and category filters",
+          "Automatic package selection for Debian, Fedora/RHEL and Arch families",
+          "HTTP Range resume and SHA-256 verification with hard fail on mismatch",
+          "Installs DEB, RPM, pkg, Flatpak, AppImage and tar archives",
+          "Archive installer finds the main binary and creates a desktop entry",
+          "Install reports flow back into the Sync & Install activity view",
+          "Single-file Python client, zero third-party server dependencies"
+        ],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD", "availability": "https://schema.org/InStock" }
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://zhouyou9505.github.io/lumen-store/en/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "What is Lumen Store?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Lumen Store is an open-source (MIT) Linux software manager made of three parts: a self-hosted server that periodically syncs the latest versions and official download links from GitHub Releases and Flathub; a web resource manager with an app-store style UI; and a single-file CLI client (lumen) that picks the right package, resumes downloads, verifies SHA-256 and installs it on your Linux machine." }
+          },
+          {
+            "@type": "Question",
+            "name": "Does it replace apt, dnf or pacman?",
+            "acceptedAnswer": { "@type": "Answer", "text": "No. Lumen Store does not repackage software. It links to official upstream downloads and hands DEB, RPM and pkg files to apt-get, dnf/yum/zypper or pacman (dependencies included), uses flatpak install for Flatpak apps, and installs AppImages and tar archives into the user directory. It can be used alongside your system package manager." }
+          },
+          {
+            "@type": "Question",
+            "name": "How are downloads verified?",
+            "acceptedAnswer": { "@type": "Answer", "text": "GitHub assets use the SHA-256 digest published in the release metadata; Flathub apps are verified by Flatpak through the repository GPG signature. If a SHA-256 check fails, the client deletes the file and aborts before touching the system. The source code is MIT licensed and can be audited or self-hosted." }
+          },
+          {
+            "@type": "Question",
+            "name": "Which distributions and architectures are supported?",
+            "acceptedAnswer": { "@type": "Answer", "text": "Lumen Store detects Debian/Ubuntu, Fedora/RHEL and Arch Linux families and supports amd64 (x86_64), arm64 (aarch64) and armhf (armv7). Other distributions can fall back to Flatpak, AppImage or tar archives. Use --format, --arch or --resource to override the automatic choice." }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="../styles.css">
+  <script>document.documentElement.classList.remove("no-js");</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">Skip to content</a>
+
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0">
+    <defs>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.4-4.7L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.4 4.7L20 16"/><path d="M20 20v-4h-4"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"/><path d="m9 12 2.2 2.2L15 10"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4.5"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.7.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></symbol>
+    </defs>
+  </svg>
+
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="./" aria-label="Lumen Store home">
+        <img src="../favicon.svg" alt="" width="34" height="34">
+        <span class="brand-text">Lumen<small>LINUX APP STORE</small></span>
+      </a>
+      <nav class="nav-links" aria-label="Main navigation">
+        <a href="#features">Features</a>
+        <a href="#formats">Formats</a>
+        <a href="#install">Quick start</a>
+        <a href="#faq">FAQ</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="nav-lang" href="../" hreflang="zh-CN" lang="zh-CN">中文</a>
+        <a class="btn btn-line btn-sm" href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">
+          <svg class="icon icon-fill" aria-hidden="true"><use href="#i-github"/></svg>
+          GitHub
+        </a>
+        <a class="btn btn-dark btn-sm" href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener">
+          Live demo
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="Open navigation menu" aria-expanded="false" aria-controls="mobile-menu">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="Mobile navigation">
+      <a href="#features">Features <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="#formats">Formats <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="#install">Quick start <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="#faq">FAQ <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="../" hreflang="zh-CN" lang="zh-CN">中文页面 <svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></a>
+      <div class="menu-cta">
+        <a class="btn btn-line" href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">
+          <svg class="icon icon-fill" aria-hidden="true"><use href="#i-github"/></svg> GitHub
+        </a>
+        <a class="btn btn-dark" href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener">Live demo</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="pill"><span class="dot" aria-hidden="true"></span> Open source · Self-hosted · Linux software manager</span>
+          <h1 id="hero-title">Keep your Linux apps on the <mark>latest release</mark>.</h1>
+          <p class="hero-lede">
+            Lumen Store watches <strong>GitHub Releases</strong> and <strong>Flathub</strong> for new versions and official download links, keeps them in one resource catalog, and ships a CLI that picks the right package for your distribution and CPU, resumes the download, verifies SHA-256 and installs it.
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-dark" href="#install">
+              <svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>
+              Get started
+            </a>
+            <a class="btn btn-lime" href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener">
+              Live demo
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
+            </a>
+            <a class="btn btn-line" href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">
+              <svg class="icon icon-fill" aria-hidden="true"><use href="#i-github"/></svg>
+              Source
+            </a>
+          </div>
+          <div class="cmd-bar" role="group" aria-label="Server start command">
+            <span class="prompt" aria-hidden="true">$</span>
+            <code>git clone https://github.com/zhouyou9505/lumen-store &amp;&amp; cd lumen-store &amp;&amp; python3 -m server.main</code>
+            <button class="copy-btn" type="button" data-copy="git clone https://github.com/zhouyou9505/lumen-store && cd lumen-store && python3 -m server.main" aria-label="Copy start command">
+              <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copy</span>
+            </button>
+          </div>
+          <ul class="hero-trust">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Python 3.10+, zero third-party dependencies</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> MIT licensed</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Debian · Fedora/RHEL · Arch families</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> amd64 · arm64 · armhf</li>
+          </ul>
+        </div>
+        <div class="hero-visual" aria-label="Lumen Store web dashboard preview">
+          <div class="hero-blob" aria-hidden="true"></div>
+          <div class="browser">
+            <div class="browser-bar">
+              <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="browser-url">
+                <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+                127.0.0.1:8787 — Lumen Store dashboard
+              </span>
+            </div>
+            <img src="../assets/shots/explore.png" width="1440" height="1000" alt="Lumen Store web dashboard: featured carousel, source and category filters, application cards" fetchpriority="high" decoding="async">
+          </div>
+          <span class="float-badge b1">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+            42 apps · 98 latest assets
+          </span>
+          <span class="float-badge b2">
+            <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+            SHA-256 <b>verified</b>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <section class="stats" aria-label="Project facts">
+      <div class="wrap stats-grid">
+        <div class="stat">
+          <div class="stat-num">42<small>apps</small></div>
+          <p class="stat-label">Curated catalog, synced out of the box</p>
+        </div>
+        <div class="stat">
+          <div class="stat-num">98<small>assets</small></div>
+          <p class="stat-label">Current-version downloads in one catalog</p>
+        </div>
+        <div class="stat">
+          <div class="stat-num">100<small>%</small></div>
+          <p class="stat-label">Assets with SHA-256 digest or GPG signature</p>
+        </div>
+        <div class="stat">
+          <div class="stat-num">2<small>upstreams</small></div>
+          <p class="stat-label">GitHub Releases + Flathub, synced live</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Why Lumen Store</p>
+          <h2 id="features-title">Find the latest release, pick the right package, verify it, install it — <mark>in one command</mark></h2>
+          <p class="lede">Linux is not short of package managers. What is often missing is the layer that connects upstream releases, the correct asset for your machine, integrity checks and an install report. Lumen Store is that layer.</p>
+        </div>
+        <div class="features-grid">
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></div>
+            <h3>Release radar</h3>
+            <p>Every 30 minutes the server queries GitHub Releases (with ETag conditional requests) and the Flathub AppStream API, updating the catalog with versions, publish dates and release notes as they appear.</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></div>
+            <h3>One resource catalog</h3>
+            <p>Every current download link per app in a single place: filter by format, architecture, source or category, copy the direct link, and see whether it is verified by SHA-256 or a Flathub GPG signature.</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg></div>
+            <h3>Right package, automatically</h3>
+            <p>Architecture filtering first, then a scored choice based on the distribution family (apt, dnf, pacman) and filename heuristics that skip macOS, Windows, source tarballs and debug symbols.</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></div>
+            <h3>Resume and verify</h3>
+            <p>Interrupted transfers keep a <code>.part</code> file and resume with HTTP Range. A SHA-256 mismatch deletes the file and stops before anything is installed; Flatpak apps rely on the repository's GPG signature.</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></div>
+            <h3>Six package formats</h3>
+            <p>DEB, RPM, pkg, Flatpak, AppImage and tar archives. Archive installs detect the main binary, extract into your user directory and add a desktop entry — and a broken upgrade never removes a working version.</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg></div>
+            <h3>Visible install activity</h3>
+            <p>Each install reports back to the server with app, version, asset and outcome. Sync history lists new releases, failed apps and GitHub quota, so problems are easy to trace.</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></div>
+            <h3>Single-file client</h3>
+            <p>One <code>lumen.py</code> provides <code>list</code>, <code>search</code>, <code>show</code>, <code>install</code>, <code>doctor</code> and <code>sync</code>. The install script drops it into <code>~/.local/bin</code> and remembers the server address.</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg></div>
+            <h3>Built to self-host</h3>
+            <p>The server only uses the Python standard library and SQLite (WAL) — no MySQL, Redis or Node build step. It reads <code>PORT</code> from the environment and sits happily behind a reverse proxy.</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <section class="section showcase" id="gallery" aria-labelledby="gallery-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Product tour</p>
+          <h2 id="gallery-title">A resource manager that feels like an <mark>app store</mark></h2>
+          <p class="lede">A dependency-free single-page app: explore, updates, resources and activity views on desktop and mobile. Click any screenshot to enlarge.</p>
+        </div>
+        <div class="shot-stage">
+          <figure class="shot-panel">
+            <div class="shot-frame">
+              <div class="frame-bar">
+                <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="label">/#/explore · 1440 × 1000</span>
+              </div>
+              <button class="zoom" type="button" data-zoom="../assets/shots/explore.png" data-alt="Lumen Store explore page" data-caption="Explore: featured carousel, filters and app cards">
+                <img src="../assets/shots/explore.png" width="1440" height="1000" alt="Lumen Store explore page with featured carousel, source and category filters and application cards" loading="lazy" decoding="async">
+              </button>
+            </div>
+            <figcaption class="shot-caption"><strong>Explore</strong><span>Featured carousel, combined source and category filters, and an app card grid showing the latest version and available formats.</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="formats" aria-labelledby="formats-title">
+      <div class="wrap section-inner">
+        <div class="section-head reveal">
+          <p class="eyebrow">Supported formats</p>
+          <h2 id="formats-title">Six package formats, <mark>each installed the right way</mark></h2>
+          <p class="lede">Lumen Store does not merely hand you a file. Every format is installed where it belongs and labelled with its verification source.</p>
+        </div>
+        <div class="table-wrap reveal">
+          <table class="matrix">
+            <caption class="sr-only">Supported package formats, target systems, installation method and verification</caption>
+            <thead>
+              <tr>
+                <th scope="col">Format</th>
+                <th scope="col">Systems</th>
+                <th scope="col">How it is installed</th>
+                <th scope="col">Verification</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><span class="kind kind-deb">DEB</span></th>
+                <td>Debian, Ubuntu, Linux Mint…</td>
+                <td><strong>apt-get install -y</strong> with dependency resolution; falls back to <code>dpkg -i</code>; elevates through pkexec or sudo</td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-rpm">RPM</span></th>
+                <td>Fedora, RHEL, openSUSE…</td>
+                <td><strong>dnf / yum / zypper</strong>, then <code>rpm -Uvh</code> as a fallback</td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-pkg">pkg</span></th>
+                <td>Arch Linux, Manjaro…</td>
+                <td><strong>pacman -U --noconfirm</strong></td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-flatpak">Flatpak</span></th>
+                <td>Any Flatpak-capable distro</td>
+                <td><strong>flatpak install --user --from</strong> the <code>.flatpakref</code></td>
+                <td><span class="check-yes">Flathub GPG signature</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-appimage">AppImage</span></th>
+                <td>Any Linux</td>
+                <td>Copied to <strong>~/.local/bin/&lt;slug&gt;.AppImage</strong> (0755) with a desktop entry</td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-archive">tar.* archive</span></th>
+                <td>Any Linux (.tar.zst needs zstd)</td>
+                <td>Extracted to <strong>~/.local/opt/lumen/&lt;slug&gt;</strong>, main binary linked into <code>~/.local/bin</code>, desktop entry created</td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note reveal">Preference order: Debian family <code>deb → flatpak → appimage → archive</code>; Fedora/RHEL <code>rpm → flatpak → appimage → archive</code>; Arch <code>pkg → flatpak → appimage → archive</code>. Override with <code>--format</code>, <code>--arch</code> or <code>--resource &lt;ID&gt;</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="wrap">
+        <div class="install-panel reveal">
+          <div class="install-head">
+            <div>
+              <p class="eyebrow">Quick start</p>
+              <h2 id="install-title">Running in three steps, <em>first install within five minutes</em></h2>
+              <p>Run the server on any always-on Linux host (or locally), install the client on each machine you want to manage, and install apps with <code style="font-family:var(--font-mono);color:#eaf3da">lumen install &lt;slug&gt;</code>.</p>
+            </div>
+            <div class="install-req" aria-label="Requirements">
+              <span class="req-tag">Python 3.10+</span>
+              <span class="req-tag">Stdlib only</span>
+              <span class="req-tag">SQLite WAL</span>
+              <span class="req-tag">Linux</span>
+            </div>
+          </div>
+          <div class="install-steps">
+            <div class="istep">
+              <div class="istep-idx" aria-hidden="true">1</div>
+              <div class="istep-body">
+                <h3>Start the server <small>listens on 0.0.0.0:8787, syncs once at startup</small></h3>
+                <p>Clone and run with plain Python — nothing to install. On startup it fetches the latest releases and assets from GitHub Releases and Flathub into SQLite.</p>
+                <div class="codeblock">
+                  <pre><code><span class="cmt"># clone and start (default port 8787, data in ./data)</span>
+git clone https://github.com/zhouyou9505/lumen-store.git
+cd lumen-store
+python3 -m server.main</code></pre>
+                  <button class="copy-btn" type="button" data-copy="git clone https://github.com/zhouyou9505/lumen-store.git
+cd lumen-store
+python3 -m server.main" aria-label="Copy server start command">
+                    <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copied</span>
+                  </button>
+                </div>
+                <p class="inline-note">The web dashboard is at <code>http://127.0.0.1:8787</code>. Useful flags: <code>--port</code>, <code>--data-dir</code>, <code>--sync-interval</code>, <code>--no-sync-on-start</code>. Set <code>GITHUB_TOKEN</code> to raise the GitHub API limit from 60 to 5000 requests/hour.</p>
+              </div>
+            </div>
+            <div class="istep">
+              <div class="istep-idx" aria-hidden="true">2</div>
+              <div class="istep-body">
+                <h3>Install the client on each Linux machine <small>single-file script, remembers the server address</small></h3>
+                <p>The script downloads <code>lumen.py</code> into <code>~/.local/bin/lumen</code> and stores the server URL in <code>~/.config/lumen/server</code>. You can also run <code>python3 client/lumen.py</code> directly.</p>
+                <div class="codeblock">
+                  <pre><code><span class="cmt"># replace &lt;server&gt; with the IP or hostname running Lumen Store</span>
+curl -fsSL http://&lt;server&gt;:8787/install.sh | bash</code></pre>
+                  <button class="copy-btn" type="button" data-copy="curl -fsSL http://<server>:8787/install.sh | bash" aria-label="Copy client install command">
+                    <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copied</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+            <div class="istep">
+              <div class="istep-idx" aria-hidden="true">3</div>
+              <div class="istep-body">
+                <h3>Diagnose, browse, install <small>auto-select · resume · SHA-256 · report</small></h3>
+                <p>Run <code>lumen doctor</code> first, then install an app. Add <code>--dry-run</code> to see the chosen asset and the reason before anything is downloaded.</p>
+                <div class="codeblock">
+                  <pre><code>lumen doctor
+lumen list
+lumen search browser
+lumen install obsidian --dry-run
+lumen install obsidian
+lumen sync --wait</code></pre>
+                  <button class="copy-btn" type="button" data-copy="lumen doctor
+lumen list
+lumen search browser
+lumen install obsidian --dry-run
+lumen install obsidian
+lumen sync --wait" aria-label="Copy common client commands">
+                    <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>Copied</span>
+                  </button>
+                </div>
+                <p class="inline-note">Try the <a href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener" style="color:var(--lime);text-decoration:underline;text-underline-offset:3px">live demo instance</a> first (share link; demo data may be rebuilt at any time). Full documentation lives in the <a href="https://github.com/zhouyou9505/lumen-store#readme" target="_blank" rel="noopener" style="color:var(--lime);text-decoration:underline;text-underline-offset:3px">README</a>.</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-title">Frequently asked questions</h2>
+          <p class="lede">More questions? Open an issue on <a class="btn-link" href="https://github.com/zhouyou9505/lumen-store/issues" target="_blank" rel="noopener">GitHub</a>.</p>
+        </div>
+        <div class="faq-list">
+          <details class="faq-item reveal" open>
+            <summary>What is Lumen Store?<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>Lumen Store is an open-source (MIT) Linux software manager made of three parts: a self-hosted server that periodically syncs the latest versions and official download links from GitHub Releases and Flathub; a web resource manager with an app-store style UI; and a single-file CLI client (<code>lumen</code>) that picks the right package, resumes downloads, verifies SHA-256 and installs it on your Linux machine.</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Does it replace apt, dnf or pacman?<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>No. Lumen Store does not repackage software. It links to official upstream downloads and hands DEB, RPM and pkg files to <code>apt-get</code>, <code>dnf/yum/zypper</code> or <code>pacman</code> (dependencies included), uses <code>flatpak install</code> for Flatpak apps, and installs AppImages and tar archives into the user directory. It can be used alongside your system package manager.</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>How are downloads verified?<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>GitHub assets use the SHA-256 <code>digest</code> published in the release metadata; Flathub apps are verified by Flatpak through the repository GPG signature. If a SHA-256 check fails, the client deletes the file and aborts before touching the system. The source code is MIT licensed and can be audited or self-hosted.</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Which distributions and architectures are supported?<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>Lumen Store detects Debian/Ubuntu, Fedora/RHEL and Arch Linux families and supports <code>amd64</code> (x86_64), <code>arm64</code> (aarch64) and <code>armhf</code> (armv7). Other distributions can fall back to Flatpak, AppImage or tar archives. Use <code>--format</code>, <code>--arch</code> or <code>--resource</code> to override the automatic choice.</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>What does the client report back?<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>On each install (success or failure) the client posts the app slug, version, asset name, format, status and failure reason, a <code>client_id</code> (user@host by default) and a short OS description to <code>/api/install-events</code>. No file contents or other private data are sent. Set <code>LUMEN_NO_REPORT=1</code> to opt out.</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>Why does GitHub sometimes fail to sync?<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>The unauthenticated GitHub REST API allows 60 requests per hour. The first sync covers the 16 built-in GitHub apps, but repeated syncs within an hour can hit the limit. The run is then marked <code>partial</code>: existing data is kept, Flathub apps still refresh, and the activity view lists each failure with the reset time. Setting <code>GITHUB_TOKEN</code> raises the limit to 5000 requests per hour.</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" aria-labelledby="cta-title" style="padding-top:0">
+      <div class="wrap">
+        <div class="cta-band reveal">
+          <div>
+            <h2 id="cta-title">Ready to keep your Linux apps current?</h2>
+            <p>One command for the server, one for the client. Open source, dependency-free and self-hosted — run Lumen Store today.</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-dark" href="#install">
+              <svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>
+              Get started
+            </a>
+            <a class="btn btn-line" href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">
+              <svg class="icon icon-fill" aria-hidden="true"><use href="#i-github"/></svg>
+              View on GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="./" aria-label="Lumen Store home">
+            <img src="../favicon.svg" alt="" width="34" height="34">
+            <span class="brand-text">Lumen<small>LINUX APP STORE</small></span>
+          </a>
+          <p>An open-source Linux software manager: a real-time catalog of GitHub Releases and Flathub assets, plus a CLI that selects, verifies and installs them.</p>
+        </div>
+        <div class="footer-col">
+          <h3>Product</h3>
+          <ul>
+            <li><a href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener">Live demo <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a></li>
+            <li><a href="#formats">Supported formats</a></li>
+            <li><a href="#install">Quick start</a></li>
+            <li><a href="#faq">FAQ</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>Developers</h3>
+          <ul>
+            <li><a href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">GitHub repository <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a></li>
+            <li><a href="https://github.com/zhouyou9505/lumen-store#readme" target="_blank" rel="noopener">README</a></li>
+            <li><a href="../llms.txt">llms.txt</a></li>
+            <li><a href="../llms-full.txt">llms-full.txt</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>More</h3>
+          <ul>
+            <li><a href="../sitemap.xml">sitemap.xml</a></li>
+            <li><a href="../" hreflang="zh-CN" lang="zh-CN">中文页面</a></li>
+            <li><a href="https://github.com/zhouyou9505/lumen-store/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></li>
+            <li><a href="https://github.com/zhouyou9505/lumen-store/issues" target="_blank" rel="noopener">Issues</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Lumen Store · MIT licensed</span>
+        <span>Built with the Python standard library and SQLite<span class="dot-sep">·</span>No repackaging, only official upstream links</span>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-label="Screenshot preview">
+    <div class="lightbox-inner">
+      <button class="lightbox-close" type="button" aria-label="Close preview">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+      <img id="lightbox-img" src="../assets/shots/explore.png" alt="">
+      <p class="lightbox-cap" id="lightbox-cap"></p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="../app.js" defer></script>
+</body>
+</html>

@@ -1,0 +1,1033 @@
+<!DOCTYPE html>
+<html lang="zh-CN" class="no-js">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <title>Lumen Store — 实时追踪最新版的 Linux 软件管理器与 App Store 资源库</title>
+  <meta name="description" content="Lumen Store 是一个开源的 Linux 软件管理工具：实时追踪 GitHub Releases 与 Flathub 的最新版本和下载链接，统一收进资源管理器；客户端自动选包、断点续传、SHA-256 校验，并通过 apt、dnf、pacman、flatpak 或用户级方式安装到本机。支持 DEB、RPM、pkg、Flatpak、AppImage 与 tar 归档，可自托管。">
+  <meta name="keywords" content="Lumen Store,Linux 软件管理,Linux 应用商店,Linux 软件管理器,Linux 自动更新,下载资源管理器,GitHub Releases,Flathub,AppImage,DEB,RPM,Flatpak,pkg,SHA-256 校验,断点续传,开源自托管,命令行安装,apt,dnf,pacman">
+  <meta name="author" content="Lumen Store">
+  <meta name="robots" content="index,follow,max-image-preview:large,max-snippet:-1">
+  <meta name="theme-color" content="#F3F1EA">
+  <meta name="color-scheme" content="light">
+  <link rel="canonical" href="https://zhouyou9505.github.io/lumen-store/">
+  <link rel="alternate" hreflang="zh-CN" href="https://zhouyou9505.github.io/lumen-store/">
+  <link rel="alternate" hreflang="en" href="https://zhouyou9505.github.io/lumen-store/en/">
+  <link rel="alternate" hreflang="x-default" href="https://zhouyou9505.github.io/lumen-store/">
+  <link rel="alternate" type="text/plain" href="llms.txt" title="llms.txt — 面向 AI 的产品摘要">
+  <link rel="icon" href="favicon.svg" type="image/svg+xml">
+  <link rel="manifest" href="site.webmanifest">
+  <link rel="preload" href="assets/fonts/space-grotesk-latin.woff2" as="font" type="font/woff2" crossorigin>
+  <link rel="preload" href="assets/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
+
+  <meta property="og:type" content="website">
+  <meta property="og:site_name" content="Lumen Store">
+  <meta property="og:locale" content="zh_CN">
+  <meta property="og:locale:alternate" content="en_US">
+  <meta property="og:title" content="Lumen Store — 让 Linux 软件，永远最新">
+  <meta property="og:description" content="实时追踪 GitHub Releases 与 Flathub 的开源 Linux 软件管理器：资源管理器 + 自动选包、断点续传、校验与安装的客户端，可自托管。">
+  <meta property="og:url" content="https://zhouyou9505.github.io/lumen-store/">
+  <meta property="og:image" content="https://zhouyou9505.github.io/lumen-store/assets/og-cover.png">
+  <meta property="og:image:type" content="image/png">
+  <meta property="og:image:width" content="1200">
+  <meta property="og:image:height" content="630">
+  <meta property="og:image:alt" content="Lumen Store — 实时更新的 Linux 应用商店与资源管理器">
+  <meta name="twitter:card" content="summary_large_image">
+  <meta name="twitter:title" content="Lumen Store — 让 Linux 软件，永远最新">
+  <meta name="twitter:description" content="实时追踪 GitHub Releases 与 Flathub 的开源 Linux 软件管理器：资源管理器 + 自动选包、下载校验与安装客户端。">
+  <meta name="twitter:image" content="https://zhouyou9505.github.io/lumen-store/assets/og-cover.png">
+
+  <script type="application/ld+json">
+  {
+    "@context": "https://schema.org",
+    "@graph": [
+      {
+        "@type": "WebSite",
+        "@id": "https://zhouyou9505.github.io/lumen-store/#website",
+        "url": "https://zhouyou9505.github.io/lumen-store/",
+        "name": "Lumen Store",
+        "alternateName": "Lumen Store — Linux 应用商店与资源管理器",
+        "description": "实时追踪 GitHub Releases 与 Flathub 最新版本和下载链接的开源 Linux 软件管理与安装工具。",
+        "inLanguage": ["zh-CN", "en"],
+        "publisher": { "@id": "https://zhouyou9505.github.io/lumen-store/#org" }
+      },
+      {
+        "@type": "Organization",
+        "@id": "https://zhouyou9505.github.io/lumen-store/#org",
+        "name": "Lumen Store",
+        "url": "https://zhouyou9505.github.io/lumen-store/",
+        "logo": "https://zhouyou9505.github.io/lumen-store/favicon.svg",
+        "sameAs": ["https://github.com/zhouyou9505/lumen-store"]
+      },
+      {
+        "@type": "SoftwareApplication",
+        "@id": "https://zhouyou9505.github.io/lumen-store/#software",
+        "name": "Lumen Store",
+        "alternateName": ["Lumen", "Lumen Linux 软件管理器", "Lumen Store Linux App Store"],
+        "description": "Lumen Store 是一个开源的 Linux 软件管理工具（MIT）：服务端定时从 GitHub Releases 与 Flathub 抓取最新版本和官方下载链接并写入资源库；网页管理端用于浏览、筛选与复制下载地址；客户端 lumen 自动按发行版与架构选包，断点续传下载，SHA-256 校验后调用 apt、dnf、pacman、flatpak 或用户级安装 AppImage 与 tar 归档，并回传安装结果。",
+        "applicationCategory": "DeveloperApplication",
+        "applicationSubCategory": "Linux 软件管理器 / 应用商店",
+        "operatingSystem": "Linux（Ubuntu、Debian、Fedora、RHEL、Arch Linux 等）",
+        "softwareVersion": "1.0.0",
+        "datePublished": "2026-12-25",
+        "dateModified": "2026-12-26",
+        "license": "https://opensource.org/licenses/MIT",
+        "isAccessibleForFree": true,
+        "codeRepository": "https://github.com/zhouyou9505/lumen-store",
+        "url": "https://zhouyou9505.github.io/lumen-store/",
+        "downloadUrl": "https://github.com/zhouyou9505/lumen-store",
+        "softwareRequirements": "Python 3.10+（仅标准库）；Linux 系统；可选的 apt-get/dpkg、dnf/yum/zypper/rpm、pacman、flatpak 与 zstd",
+        "programmingLanguage": ["Python", "JavaScript"],
+        "featureList": [
+          "每 30 分钟自动同步 GitHub Releases 与 Flathub 的最新版本与官方下载链接",
+          "网页资源管理器：按格式、架构、来源、分类筛选并复制下载直链",
+          "客户端自动按发行版家族与 CPU 架构选择最合适的安装包",
+          "HTTP Range 断点续传下载与 SHA-256 完整性校验，校验失败立即中止",
+          "支持 DEB、RPM、pkg、Flatpak、AppImage 与 tar 归档六种安装格式",
+          "归档安装自动识别主程序并创建命令链接与桌面菜单入口",
+          "安装成功/失败结果回传服务端，集中查看同步与安装动态",
+          "单文件 Python 客户端，服务端零第三方依赖，可自托管"
+        ],
+        "screenshot": [
+          "https://zhouyou9505.github.io/lumen-store/assets/shots/explore.png",
+          "https://zhouyou9505.github.io/lumen-store/assets/shots/resources.png",
+          "https://zhouyou9505.github.io/lumen-store/assets/shots/updates.png",
+          "https://zhouyou9505.github.io/lumen-store/assets/shots/activity.png"
+        ],
+        "offers": { "@type": "Offer", "price": "0", "priceCurrency": "CNY", "availability": "https://schema.org/InStock" },
+        "author": { "@type": "Person", "name": "zhouyou9505", "url": "https://github.com/zhouyou9505" }
+      },
+      {
+        "@type": "HowTo",
+        "@id": "https://zhouyou9505.github.io/lumen-store/#howto",
+        "name": "如何安装并使用 Lumen Store",
+        "description": "三步启动 Lumen Store：自托管服务端、在 Linux 上安装 lumen 客户端、下载校验并安装应用。",
+        "totalTime": "PT5M",
+        "tool": [{ "@type": "HowToTool", "name": "Linux 主机" }, { "@type": "HowToTool", "name": "Python 3.10+" }],
+        "step": [
+          {
+            "@type": "HowToStep",
+            "position": 1,
+            "name": "启动 Lumen 服务端",
+            "text": "克隆仓库并运行 python3 -m server.main，服务默认监听 0.0.0.0:8787，启动后自动同步上游版本；网页管理端位于 http://127.0.0.1:8787。",
+            "url": "https://zhouyou9505.github.io/lumen-store/#install"
+          },
+          {
+            "@type": "HowToStep",
+            "position": 2,
+            "name": "安装客户端",
+            "text": "在需要安装软件的 Linux 上执行 curl -fsSL http://<服务器地址>:8787/install.sh | bash，脚本会把单文件客户端 lumen 安装到 ~/.local/bin 并保存服务地址。",
+            "url": "https://zhouyou9505.github.io/lumen-store/#install"
+          },
+          {
+            "@type": "HowToStep",
+            "position": 3,
+            "name": "安装应用",
+            "text": "运行 lumen doctor 检查环境，lumen list 浏览应用，lumen install <slug> 自动选包、断点续传下载、SHA-256 校验并安装到本机；加 --dry-run 可先查看安装计划与选择理由。",
+            "url": "https://zhouyou9505.github.io/lumen-store/#install"
+          }
+        ]
+      },
+      {
+        "@type": "FAQPage",
+        "@id": "https://zhouyou9505.github.io/lumen-store/#faq",
+        "mainEntity": [
+          {
+            "@type": "Question",
+            "name": "Lumen Store 是什么？",
+            "acceptedAnswer": { "@type": "Answer", "text": "Lumen Store 是一个开源的 Linux 软件管理工具（MIT 许可），由三部分组成：定时抓取 GitHub Releases 与 Flathub 最新版本和下载链接的服务端与资源库；App Store 风格的网页管理端；以及负责自动选包、断点续传下载、SHA-256 校验并调用系统安装方式的命令行客户端 lumen。内置 42 款精选应用，可自托管。" }
+          },
+          {
+            "@type": "Question",
+            "name": "它会取代 apt、dnf 或 pacman 吗？",
+            "acceptedAnswer": { "@type": "Answer", "text": "不会。Lumen Store 不重新打包软件，只使用上游官方下载链接：DEB、RPM、pkg 资源仍交给 apt-get、dnf/yum/zypper、pacman 安装并自动补齐依赖；Flatpak 交给 flatpak install；AppImage 与 tar 归档安装到用户目录。它负责找到最新版、挑对包、下载校验并触发安装，可以和系统包管理器同时使用。" }
+          },
+          {
+            "@type": "Question",
+            "name": "它和 Flatpak、Flathub 是什么关系？",
+            "acceptedAnswer": { "@type": "Answer", "text": "Flathub 是 Lumen Store 的两大上游来源之一。服务端通过 Flathub AppStream API 获取应用版本、图标与安装量，生成指向 .flatpakref 的 Flatpak 资源；客户端用 flatpak install --user --from 安装，并由 Flatpak 校验 Flathub 仓库的 GPG 签名。本机没有安装 flatpak 时，Flatpak 资源会被跳过并给出安装提示。" }
+          },
+          {
+            "@type": "Question",
+            "name": "下载安全吗？如何校验完整性？",
+            "acceptedAnswer": { "@type": "Answer", "text": "客户端只访问服务端记录的上游官方地址（http/https）。GitHub 资源使用 release digest 提供的 SHA-256；Flathub 资源由 Flatpak 校验仓库 GPG 签名。下载完成后若 SHA-256 不一致，客户端会立即删除文件并中止安装，不触碰系统。项目源码以 MIT 许可公开，可自行审计与自托管。" }
+          },
+          {
+            "@type": "Question",
+            "name": "支持哪些 Linux 发行版和 CPU 架构？",
+            "acceptedAnswer": { "@type": "Answer", "text": "自动识别 Debian/Ubuntu、Fedora/RHEL、Arch Linux 三大发行版家族，支持 amd64（x86_64）、arm64（aarch64）、armhf（armv7）架构。其他发行版可回退到 Flatpak、AppImage 或 tar 归档安装。可通过 --format 与 --arch 参数强制指定。" }
+          },
+          {
+            "@type": "Question",
+            "name": "安装软件需要 root 权限吗？",
+            "acceptedAnswer": { "@type": "Answer", "text": "安装 DEB、RPM、pkg 系统包需要管理员权限，客户端会优先通过 pkexec 或 sudo 提权并调用系统包管理器；AppImage 与 tar 归档完全安装在用户目录（~/.local/bin、~/.local/opt/lumen、~/.local/share/applications），不需要 root。Flatpak 默认安装到用户空间。" }
+          },
+          {
+            "@type": "Question",
+            "name": "为什么 GitHub 来源的应用偶尔同步失败？",
+            "acceptedAnswer": { "@type": "Answer", "text": "GitHub REST API 未认证时限额为每小时 60 次。首次同步足以覆盖内置的 16 个 GitHub 来源，但一小时内反复同步可能触发限流，此时同步状态为 partial，已同步的数据保持不变，Flathub 应用照常更新，动态页会列出失败原因与重置时间。配置 GITHUB_TOKEN 后限额提升到每小时 5000 次。" }
+          },
+          {
+            "@type": "Question",
+            "name": "如何自托管部署？",
+            "acceptedAnswer": { "@type": "Answer", "text": "需要 Linux 与 Python 3.10+，没有第三方依赖：克隆仓库后运行 python3 -m server.main 即可。数据存放在本地 SQLite（WAL），图标缓存在 data/icons/。服务端口可通过 LUMEN_PORT 或 PORT 环境变量指定，适合直接运行或放在反向代理之后，数据完全在你自己手里。" }
+          },
+          {
+            "@type": "Question",
+            "name": "客户端会上报哪些数据？",
+            "acceptedAnswer": { "@type": "Answer", "text": "每次安装成功或失败时，客户端会向服务端 POST /api/install-events 上报：应用 slug、版本、资源文件名、格式、状态与失败原因、client_id（默认 用户名@主机名）以及 client_os 描述。不会上传文件内容或其它隐私信息；设置 LUMEN_NO_REPORT=1 可完全关闭上报。" }
+          },
+          {
+            "@type": "Question",
+            "name": "有在线演示吗？",
+            "acceptedAnswer": { "@type": "Answer", "text": "有。官网上的「在线体验」按钮会打开一个公网演示实例，可直接浏览探索页、资源管理器、最近更新与同步动态；演示实例可能随时重建，长期使用建议按安装步骤自托管。" }
+          }
+        ]
+      }
+    ]
+  }
+  </script>
+  <link rel="stylesheet" href="styles.css">
+  <script>document.documentElement.classList.remove("no-js");</script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <!-- ───────────── icon sprite ───────────── -->
+  <svg class="sprite" aria-hidden="true" focusable="false" width="0" height="0" style="position:absolute">
+    <defs>
+      <symbol id="i-copy" viewBox="0 0 24 24"><rect x="9" y="9" width="11" height="11" rx="2.5"/><path d="M5 15V6.5A2.5 2.5 0 0 1 7.5 4H16"/></symbol>
+      <symbol id="i-check" viewBox="0 0 24 24"><path d="m4.5 12.5 5 5 10-11"/></symbol>
+      <symbol id="i-arrow-right" viewBox="0 0 24 24"><path d="M5 12h14"/><path d="m13 6 6 6-6 6"/></symbol>
+      <symbol id="i-arrow-up-right" viewBox="0 0 24 24"><path d="M7 17 17 7"/><path d="M8 7h9v9"/></symbol>
+      <symbol id="i-external" viewBox="0 0 24 24"><path d="M14 4h6v6"/><path d="M20 4 10 14"/><path d="M18 14v4a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V8a2 2 0 0 1 2-2h4"/></symbol>
+      <symbol id="i-refresh" viewBox="0 0 24 24"><path d="M20 11a8 8 0 0 0-14.4-4.7L4 8"/><path d="M4 4v4h4"/><path d="M4 13a8 8 0 0 0 14.4 4.7L20 16"/><path d="M20 20v-4h-4"/></symbol>
+      <symbol id="i-layers" viewBox="0 0 24 24"><path d="m12 3 9 5-9 5-9-5z"/><path d="m3 12.5 9 5 9-5"/><path d="m3 17 9 5 9-5"/></symbol>
+      <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 5h16l-6 7.5V19l-4 2v-8.5z"/></symbol>
+      <symbol id="i-shield" viewBox="0 0 24 24"><path d="M12 3 5 6v6c0 4.4 3 7.6 7 9 4-1.4 7-4.6 7-9V6z"/><path d="m9 12 2.2 2.2L15 10"/></symbol>
+      <symbol id="i-box" viewBox="0 0 24 24"><path d="M21 8 12 3 3 8v8l9 5 9-5z"/><path d="m3 8 9 5 9-5"/><path d="M12 13v8"/></symbol>
+      <symbol id="i-activity" viewBox="0 0 24 24"><path d="M3 12h4l2.5-7 4.5 14 2.5-7H21"/></symbol>
+      <symbol id="i-terminal" viewBox="0 0 24 24"><rect x="3" y="4" width="18" height="16" rx="3.5"/><path d="m7 9 3 3-3 3"/><path d="M13 15h4.5"/></symbol>
+      <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/></symbol>
+      <symbol id="i-menu" viewBox="0 0 24 24"><path d="M4 7h16M4 12h16M4 17h16"/></symbol>
+      <symbol id="i-x" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18"/></symbol>
+      <symbol id="i-globe" viewBox="0 0 24 24"><circle cx="12" cy="12" r="9"/><path d="M3 12h18"/><path d="M12 3c2.6 2.6 3.9 5.6 3.9 9s-1.3 6.4-3.9 9c-2.6-2.6-3.9-5.6-3.9-9S9.4 5.6 12 3z"/></symbol>
+      <symbol id="i-github" viewBox="0 0 24 24"><path d="M12 .3a12 12 0 0 0-3.8 23.4c.6.1.8-.3.8-.6v-2.2c-3.3.7-4-1.6-4-1.6-.6-1.4-1.4-1.8-1.4-1.8-1.1-.7.1-.7.1-.7 1.2.1 1.8 1.2 1.8 1.2 1.1 1.8 2.8 1.3 3.5 1 .1-.8.4-1.3.8-1.6-2.7-.3-5.5-1.3-5.5-5.9 0-1.3.5-2.4 1.2-3.2-.1-.3-.5-1.5.1-3.2 0 0 1-.3 3.3 1.2a11.5 11.5 0 0 1 6 0c2.3-1.5 3.3-1.2 3.3-1.2.6 1.7.2 2.9.1 3.2.7.8 1.2 1.9 1.2 3.2 0 4.6-2.8 5.6-5.5 5.9.4.4.8 1.1.8 2.2v3.3c0 .3.2.7.8.6A12 12 0 0 0 12 .3z"/></symbol>
+    </defs>
+  </svg>
+
+  <!-- ───────────── header ───────────── -->
+  <header class="site-header">
+    <div class="wrap nav">
+      <a class="brand" href="./" aria-label="Lumen Store 首页">
+        <img src="favicon.svg" alt="" width="34" height="34">
+        <span class="brand-text">Lumen<small>LINUX APP STORE</small></span>
+      </a>
+      <nav class="nav-links" aria-label="主导航">
+        <a href="#features">功能特性</a>
+        <a href="#showcase">界面预览</a>
+        <a href="#how">工作方式</a>
+        <a href="#formats">支持格式</a>
+        <a href="#install">安装部署</a>
+        <a href="#faq">常见问题</a>
+      </nav>
+      <div class="nav-actions">
+        <a class="nav-lang" href="en/" hreflang="en" lang="en">EN</a>
+        <a class="btn btn-line btn-sm" href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">
+          <svg class="icon icon-fill" aria-hidden="true"><use href="#i-github"/></svg>
+          GitHub
+        </a>
+        <a class="btn btn-dark btn-sm" href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener">
+          在线体验
+          <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
+        </a>
+        <button class="nav-toggle" type="button" aria-label="打开导航菜单" aria-expanded="false" aria-controls="mobile-menu">
+          <svg class="icon" aria-hidden="true"><use href="#i-menu"/></svg>
+        </button>
+      </div>
+    </div>
+    <nav class="mobile-menu" id="mobile-menu" aria-label="移动端导航">
+      <a href="#features">功能特性 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="#showcase">界面预览 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="#how">工作方式 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="#formats">支持格式 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="#install">安装部署 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="#faq">常见问题 <svg class="icon" aria-hidden="true"><use href="#i-arrow-right"/></svg></a>
+      <a href="en/" hreflang="en" lang="en">English page <svg class="icon" aria-hidden="true"><use href="#i-globe"/></svg></a>
+      <div class="menu-cta">
+        <a class="btn btn-line" href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">
+          <svg class="icon icon-fill" aria-hidden="true"><use href="#i-github"/></svg> GitHub
+        </a>
+        <a class="btn btn-dark" href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener">在线体验</a>
+      </div>
+    </nav>
+  </header>
+
+  <main id="main">
+    <!-- ───────────── hero ───────────── -->
+    <section class="hero" aria-labelledby="hero-title">
+      <div class="wrap hero-grid">
+        <div class="hero-copy">
+          <span class="pill"><span class="dot" aria-hidden="true"></span> 开源 · 可自托管 · Linux 软件管理工具</span>
+          <h1 id="hero-title">让 Linux 软件，<mark>永远最新</mark>。</h1>
+          <p class="hero-lede">
+            Lumen Store 实时追踪 <strong>GitHub Releases</strong> 与 <strong>Flathub</strong> 的最新版本和官方下载链接，统一收进资源管理器；客户端 <code>lumen</code> 自动挑出适合你发行版与架构的安装包，断点续传、校验摘要，再直接装进本机。
+          </p>
+          <div class="hero-cta">
+            <a class="btn btn-dark" href="#install">
+              <svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>
+              立即安装
+            </a>
+            <a class="btn btn-lime" href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener">
+              在线体验演示
+              <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg>
+            </a>
+            <a class="btn btn-line" href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">
+              <svg class="icon icon-fill" aria-hidden="true"><use href="#i-github"/></svg>
+              查看源码
+            </a>
+          </div>
+
+          <div class="cmd-bar" role="group" aria-label="服务端启动命令">
+            <span class="prompt" aria-hidden="true">$</span>
+            <code id="hero-cmd">git clone https://github.com/zhouyou9505/lumen-store &amp;&amp; cd lumen-store &amp;&amp; python3 -m server.main</code>
+            <button class="copy-btn" type="button" data-copy="git clone https://github.com/zhouyou9505/lumen-store && cd lumen-store && python3 -m server.main" aria-label="复制启动命令">
+              <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>复制</span>
+            </button>
+          </div>
+
+          <ul class="hero-trust">
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> Python 3.10+，零第三方依赖</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> MIT 开源许可</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> 适配 Debian / Fedora / Arch 家族</li>
+            <li><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> amd64 · arm64 · armhf</li>
+          </ul>
+        </div>
+
+        <div class="hero-visual" aria-label="Lumen Store 网页管理端界面预览">
+          <div class="hero-blob" aria-hidden="true"></div>
+          <div class="browser">
+            <div class="browser-bar">
+              <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+              <span class="browser-url">
+                <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+                127.0.0.1:8787 — Lumen Store 管理端
+              </span>
+            </div>
+            <img src="assets/shots/explore.png" width="1440" height="1000" alt="Lumen Store 网页管理端探索页：精选应用轮播、分类与来源筛选、应用卡片目录" fetchpriority="high" decoding="async">
+          </div>
+          <span class="float-badge b1">
+            <svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg>
+            42 款应用 · 98 个最新资源
+          </span>
+          <span class="float-badge b2">
+            <svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg>
+            SHA-256 <b>已校验</b>
+          </span>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── stats ───────────── -->
+    <section class="stats" aria-label="项目数据">
+      <div class="wrap stats-grid">
+        <div class="stat">
+          <div class="stat-num">42<small>款</small></div>
+          <p class="stat-label">内置精选应用，开箱即可同步</p>
+        </div>
+        <div class="stat">
+          <div class="stat-num">98<small>个</small></div>
+          <p class="stat-label">当前版本下载资源统一管理</p>
+        </div>
+        <div class="stat">
+          <div class="stat-num">100<small>%</small></div>
+          <p class="stat-label">资源带 SHA-256 摘要或 GPG 签名</p>
+        </div>
+        <div class="stat">
+          <div class="stat-num">2<small>大上游</small></div>
+          <p class="stat-label">GitHub Releases + Flathub 实时同步</p>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── features ───────────── -->
+    <section class="section" id="features" aria-labelledby="features-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Why Lumen Store</p>
+          <h2 id="features-title">把「找最新版、挑对包、验证、安装」<br>收进一条命令</h2>
+          <p class="lede">Linux 上装软件从来不缺工具，缺的是把上游最新版本、正确的包、完整性校验和安装结果串起来的那一层。Lumen Store 就是这一层：一个资源库服务端，一个网页管理端，一个命令行客户端。</p>
+        </div>
+
+        <div class="features-grid">
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-refresh"/></svg></div>
+            <h3>实时版本雷达</h3>
+            <p>默认每 30 分钟抓取 GitHub Releases（带 ETag 条件请求）与 Flathub AppStream API，发现新版本即刻更新资源库，并保留版本历史、发布时间与发布说明。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-layers"/></svg></div>
+            <h3>统一的资源管理器</h3>
+            <p>每个应用的最新版下载链接集中呈现：按格式、架构、来源、分类筛选，一键复制直链，并明确标出 SHA-256 摘要或 GPG 签名校验方式。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-filter"/></svg></div>
+            <h3>为你的系统挑对包</h3>
+            <p>先按 CPU 架构过滤，再按发行版家族（apt / dnf / pacman）与文件名启发式评分，自动避开 macOS、Windows、源码包、调试符号等无关资源。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-shield"/></svg></div>
+            <h3>断点续传 + 完整性校验</h3>
+            <p>下载中断会保留 <code>.part</code> 文件并从断点续传；SHA-256 不一致立即删除文件并中止安装；Flatpak 资源由仓库 GPG 签名兜底，校验通过才会安装。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-box"/></svg></div>
+            <h3>六种安装格式全覆盖</h3>
+            <p>DEB、RPM、pkg、Flatpak、AppImage 与 tar 归档。归档会自动识别主程序，解压到用户目录并创建命令链接与桌面菜单入口，失败升级不影响旧版本。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-activity"/></svg></div>
+            <h3>看得见的安装动态</h3>
+            <p>客户端每次安装成功或失败都会回传应用、版本、资源与原因；同步记录逐条列出新增版本、失败应用和 GitHub 配额，排查问题不用再猜。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg></div>
+            <h3>单文件客户端</h3>
+            <p>一个 <code>lumen.py</code> 走天下：<code>list</code>、<code>search</code>、<code>show</code>、<code>install</code>、<code>doctor</code>、<code>sync</code>。安装脚本一行命令装到 <code>~/.local/bin</code>，自动记住服务地址。</p>
+          </article>
+          <article class="feature reveal">
+            <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg></div>
+            <h3>为自托管而生</h3>
+            <p>服务端只依赖 Python 标准库与 SQLite（WAL），没有 MySQL、Redis 或 Node 构建链。端口读取 <code>PORT</code> 环境变量，可放在容器或反向代理之后，数据完全在你自己手里。</p>
+          </article>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── showcase ───────────── -->
+    <section class="section showcase" id="showcase" aria-labelledby="showcase-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">Product Tour</p>
+          <h2 id="showcase-title">一个像应用商店的<mark>资源管理器</mark></h2>
+          <p class="lede">管理端是纯 HTML / CSS / 原生 JavaScript 的单页应用，无构建步骤，桌面与手机都能用。点开任意截图可查看大图。</p>
+        </div>
+
+        <div class="shot-tabs" role="tablist" aria-label="界面截图切换">
+          <button class="shot-tab" type="button" role="tab" id="tab-explore" aria-controls="panel-explore" aria-selected="true" data-shot="explore"><span class="num">01</span> 探索</button>
+          <button class="shot-tab" type="button" role="tab" id="tab-resources" aria-controls="panel-resources" aria-selected="false" tabindex="-1" data-shot="resources"><span class="num">02</span> 资源管理器</button>
+          <button class="shot-tab" type="button" role="tab" id="tab-updates" aria-controls="panel-updates" aria-selected="false" tabindex="-1" data-shot="updates"><span class="num">03</span> 最近更新</button>
+          <button class="shot-tab" type="button" role="tab" id="tab-activity" aria-controls="panel-activity" aria-selected="false" tabindex="-1" data-shot="activity"><span class="num">04</span> 同步与安装动态</button>
+          <button class="shot-tab" type="button" role="tab" id="tab-drawer" aria-controls="panel-drawer" aria-selected="false" tabindex="-1" data-shot="drawer"><span class="num">05</span> 应用详情</button>
+          <button class="shot-tab" type="button" role="tab" id="tab-install-modal" aria-controls="panel-install-modal" aria-selected="false" tabindex="-1" data-shot="install-modal"><span class="num">06</span> 安装引导</button>
+          <button class="shot-tab" type="button" role="tab" id="tab-mobile" aria-controls="panel-mobile" aria-selected="false" tabindex="-1" data-shot="mobile"><span class="num">07</span> 移动端</button>
+        </div>
+
+        <div class="shot-stage">
+          <figure class="shot-panel" id="panel-explore" role="tabpanel" aria-labelledby="tab-explore" data-panel="explore">
+            <div class="shot-frame">
+              <div class="frame-bar">
+                <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="label">/#/explore · 1440 × 1000</span>
+              </div>
+              <button class="zoom" type="button" data-zoom="assets/shots/explore.png" data-alt="Lumen Store 探索页：编辑精选轮播、来源与分类筛选、应用卡片网格" data-caption="探索：编辑精选轮播、来源与分类筛选、应用卡片目录">
+                <img src="assets/shots/explore.png" width="1440" height="1000" alt="Lumen Store 探索页：编辑精选轮播、来源与分类筛选、应用卡片网格" decoding="async">
+              </button>
+            </div>
+            <figcaption class="shot-caption"><strong>探索</strong><span>编辑精选轮播、来源与分类组合筛选、卡片式应用目录，一屏看清 42 款应用的最新版本与可用格式。</span></figcaption>
+          </figure>
+
+          <figure class="shot-panel" id="panel-resources" role="tabpanel" aria-labelledby="tab-resources" data-panel="resources" hidden>
+            <div class="shot-frame">
+              <div class="frame-bar">
+                <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="label">/#/resources · 1440 × 1000</span>
+              </div>
+              <button class="zoom" type="button" data-zoom="assets/shots/resources.png" data-alt="Lumen Store 资源管理器：统计卡片、格式与架构筛选、下载资源表格" data-caption="资源管理器：统计卡片、多维筛选与下载直链">
+                <img src="assets/shots/resources.png" width="1440" height="1000" alt="Lumen Store 资源管理器：统计卡片、格式与架构筛选、下载资源表格" loading="lazy" decoding="async">
+              </button>
+            </div>
+            <figcaption class="shot-caption"><strong>资源管理器</strong><span>统计卡片显示资源数、覆盖应用、总体积与校验覆盖率；按格式、架构、来源筛选，直接复制官方下载直链。</span></figcaption>
+          </figure>
+
+          <figure class="shot-panel" id="panel-updates" role="tabpanel" aria-labelledby="tab-updates" data-panel="updates" hidden>
+            <div class="shot-frame">
+              <div class="frame-bar">
+                <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="label">/#/updates · 1440 × 1000</span>
+              </div>
+              <button class="zoom" type="button" data-zoom="assets/shots/updates.png" data-alt="Lumen Store 最近更新页：按发布时间列出新上架与新版本" data-caption="最近更新：新上架与版本更新按时间倒序">
+                <img src="assets/shots/updates.png" width="1440" height="1000" alt="Lumen Store 最近更新页：按发布时间列出新上架与新版本" loading="lazy" decoding="async">
+              </button>
+            </div>
+            <figcaption class="shot-caption"><strong>最近更新</strong><span>按上游发布时间倒序排列，区分首次收录与版本更新，近 7 天发布数量一目了然，支持加载更多。</span></figcaption>
+          </figure>
+
+          <figure class="shot-panel" id="panel-activity" role="tabpanel" aria-labelledby="tab-activity" data-panel="activity" hidden>
+            <div class="shot-frame">
+              <div class="frame-bar">
+                <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="label">/#/activity · 1440 × 1000</span>
+              </div>
+              <button class="zoom" type="button" data-zoom="assets/shots/activity.png" data-alt="Lumen Store 同步与安装动态页：同步记录、失败原因与客户端安装事件" data-caption="同步与安装动态：每次同步与安装都有记录">
+                <img src="assets/shots/activity.png" width="1440" height="1000" alt="Lumen Store 同步与安装动态页：同步记录、失败原因与客户端安装事件" loading="lazy" decoding="async">
+              </button>
+            </div>
+            <figcaption class="shot-caption"><strong>同步与安装动态</strong><span>每次同步的耗时、成功/失败与逐条错误原因，以及客户端上报的安装事件流，均由这里透明记录。</span></figcaption>
+          </figure>
+
+          <figure class="shot-panel" id="panel-drawer" role="tabpanel" aria-labelledby="tab-drawer" data-panel="drawer" hidden>
+            <div class="shot-frame">
+              <div class="frame-bar">
+                <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="label">/#/explore → 应用详情抽屉 · 1440 × 1000</span>
+              </div>
+              <button class="zoom" type="button" data-zoom="assets/shots/drawer.png" data-alt="Lumen Store 应用详情抽屉：下载资源列表、校验方式、版本说明" data-caption="应用详情：全部下载资源、校验方式与版本说明">
+                <img src="assets/shots/drawer.png" width="1440" height="1000" alt="Lumen Store 应用详情抽屉：下载资源列表、校验方式、版本说明" loading="lazy" decoding="async">
+              </button>
+            </div>
+            <figcaption class="shot-caption"><strong>应用详情</strong><span>简介、版本、许可、全部资源（含资源 ID、架构、大小与校验方式）、历史版本与发布说明，一抽屉看完。</span></figcaption>
+          </figure>
+
+          <figure class="shot-panel" id="panel-install-modal" role="tabpanel" aria-labelledby="tab-install-modal" data-panel="install-modal" hidden>
+            <div class="shot-frame">
+              <div class="frame-bar">
+                <span class="browser-dots" aria-hidden="true"><i></i><i></i><i></i></span>
+                <span class="label">安装引导弹窗 · 1440 × 1000</span>
+              </div>
+              <button class="zoom" type="button" data-zoom="assets/shots/install-modal.png" data-alt="Lumen Store 安装引导弹窗：复制安装脚本与 lumen install 命令" data-caption="安装引导：两步复制命令，在任意 Linux 主机安装">
+                <img src="assets/shots/install-modal.png" width="1440" height="1000" alt="Lumen Store 安装引导弹窗：复制安装脚本与 lumen install 命令" loading="lazy" decoding="async">
+              </button>
+            </div>
+            <figcaption class="shot-caption"><strong>安装引导</strong><span>每个应用都有两步命令：安装客户端脚本，再执行 <code>lumen install &lt;slug&gt;</code>，复制即用。</span></figcaption>
+          </figure>
+
+          <figure class="shot-panel is-mobile" id="panel-mobile" role="tabpanel" aria-labelledby="tab-mobile" data-panel="mobile" hidden>
+            <div class="phone-shell">
+              <div class="shot-frame" style="max-width:390px;margin-inline:auto">
+                <button class="zoom" type="button" data-zoom="assets/shots/mobile-explore.png" data-alt="Lumen Store 移动端探索页：390 像素宽度下的自适应布局" data-caption="移动端 390×844：探索页自适应布局">
+                  <img src="assets/shots/mobile-explore.png" width="390" height="844" alt="Lumen Store 移动端探索页：390 像素宽度下的自适应布局" loading="lazy" decoding="async" style="aspect-ratio:390/844;object-fit:cover;object-position:top">
+                </button>
+              </div>
+            </div>
+            <figcaption class="shot-caption"><strong>移动端</strong><span>响应式布局覆盖 390px 手机屏幕：导航固定底部、筛选横向滑动、详情抽屉占满宽度，无横向溢出。</span></figcaption>
+          </figure>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── how it works ───────────── -->
+    <section class="section" id="how" aria-labelledby="how-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">How It Works</p>
+          <h2 id="how-title">从上游发布到本机安装，<mark>四步闭环</mark></h2>
+          <p class="lede">服务端负责「知道最新版在哪里」，客户端负责「把它安全地装好」，两者之间只通过一层简洁的 REST API 连接。</p>
+        </div>
+
+        <div class="arch reveal" role="img" aria-label="架构示意：GitHub Releases 与 Flathub 上游数据进入 Lumen 服务端，客户端读取资源清单后下载校验，最终安装到本机 Linux">
+          <div class="arch-node">
+            <div class="kicker">Upstream</div>
+            <h3>上游来源</h3>
+            <p>GitHub Releases API<br>Flathub AppStream &amp; Stats API</p>
+          </div>
+          <div class="arch-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"/></svg></div>
+          <div class="arch-node dark">
+            <div class="kicker">Server · Python</div>
+            <h3>Lumen 服务端</h3>
+            <p>同步引擎（并发抓取 · ETag · 配额管理）→ SQLite（WAL）→ REST API · 网页管理端 · 图标缓存 · install.sh</p>
+          </div>
+          <div class="arch-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"/></svg></div>
+          <div class="arch-node">
+            <div class="kicker">Client · CLI</div>
+            <h3>lumen 客户端</h3>
+            <p>按发行版与架构选包 → HTTP Range 断点续传 → SHA-256 校验 → 上报安装结果</p>
+          </div>
+          <div class="arch-arrow" aria-hidden="true"><svg class="icon"><use href="#i-arrow-right"/></svg></div>
+          <div class="arch-node lime">
+            <div class="kicker">Your Linux</div>
+            <h3>本机安装</h3>
+            <p>apt-get / dnf / pacman / flatpak，或用户级 AppImage 与 tar 归档（含桌面入口）</p>
+          </div>
+        </div>
+
+        <p class="arch-note reveal">
+          <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> 资源只保留每个应用的当前版本</span>
+          <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> 每个应用的版本与资源原子替换</span>
+          <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> 同步失败保留已有数据</span>
+          <span><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg> 全部交互都可在 REST API 中复现</span>
+        </p>
+
+        <ol class="steps" style="list-style:none;margin:0;padding:0">
+          <li class="step reveal">
+            <span class="step-num">STEP 01</span>
+            <h3>抓取与归一化</h3>
+            <p>线程池并发请求两类上游：GitHub Releases 解析 <code>assets[]</code> 的名称、大小、<code>digest</code> 与下载量；Flathub 取稳定版最新版本、图标与安装量。资源按格式归一为 DEB、RPM、pkg、AppImage、Flatpak 与归档，并推断架构。</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-num">STEP 02</span>
+            <h3>写入资源库</h3>
+            <p>主线程按应用逐个事务落库，版本与当前资源原子替换；新版本写入最近更新，变更与错误写入同步记录。网页管理端与 <code>/api/*</code> 直接读取同一份 SQLite 数据。</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-num">STEP 03</span>
+            <h3>选包与下载</h3>
+            <p><code>lumen install</code> 读取 <code>/api/apps/{slug}</code> 后按架构过滤，再按发行版家族优先级与文件名评分选包；下载写入 <code>~/.cache/lumen/downloads</code>，支持 Range 续传与内容长度校验。</p>
+          </li>
+          <li class="step reveal">
+            <span class="step-num">STEP 04</span>
+            <h3>校验与安装</h3>
+            <p>先校验 SHA-256（或交由 Flatpak 验签），再调用系统包管理器或安装到用户目录；归档会识别主程序、建软链与 <code>.desktop</code> 入口。成功或失败都会上报服务端。</p>
+          </li>
+        </ol>
+      </div>
+    </section>
+
+    <!-- ───────────── formats ───────────── -->
+    <section class="section" id="formats" aria-labelledby="formats-title">
+      <div class="wrap section-inner">
+        <div class="section-head reveal">
+          <p class="eyebrow">Supported Formats</p>
+          <h2 id="formats-title">六种安装格式，<mark>各有各的装法</mark></h2>
+          <p class="lede">不是简单地把文件丢给用户：每种格式都按它在 Linux 世界里的正确方式安装、落位，并标明校验来源。</p>
+        </div>
+
+        <div class="table-wrap reveal">
+          <table class="matrix">
+            <caption class="sr-only">Lumen Store 支持的安装格式、适用系统、安装方式与校验方式</caption>
+            <thead>
+              <tr>
+                <th scope="col">格式</th>
+                <th scope="col">适用系统</th>
+                <th scope="col">安装方式与落点</th>
+                <th scope="col">完整性校验</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row"><span class="kind kind-deb">DEB</span></th>
+                <td>Debian · Ubuntu · Linux Mint 等</td>
+                <td><strong>apt-get install -y</strong> 自动补齐依赖，无 apt-get 时回退 <code>dpkg -i</code>；非 root 通过 pkexec / sudo 提权</td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-rpm">RPM</span></th>
+                <td>Fedora · RHEL · openSUSE 等</td>
+                <td><strong>dnf / yum / zypper</strong> 依次尝试，最后回退 <code>rpm -Uvh</code></td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-pkg">pkg</span></th>
+                <td>Arch Linux · Manjaro 等</td>
+                <td><strong>pacman -U --noconfirm</strong></td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-flatpak">Flatpak</span></th>
+                <td>所有支持 Flatpak 的发行版</td>
+                <td><strong>flatpak install --user --from</strong> <code>.flatpakref</code>，安装到用户空间</td>
+                <td><span class="check-yes">Flathub GPG 签名</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-appimage">AppImage</span></th>
+                <td>通用 Linux</td>
+                <td>复制到 <strong>~/.local/bin/&lt;slug&gt;.AppImage</strong>（0755），并生成桌面菜单入口</td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+              <tr>
+                <th scope="row"><span class="kind kind-archive">归档 tar.*</span></th>
+                <td>通用 Linux（.tar.zst 需 zstd）</td>
+                <td>解压到 <strong>~/.local/opt/lumen/&lt;slug&gt;</strong>，自动识别主程序并软链到 <code>~/.local/bin</code>，写入 <code>.desktop</code></td>
+                <td><span class="check-yes">SHA-256</span></td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note reveal">选择顺序：Debian 系 <code>deb → flatpak → appimage → archive</code>；Fedora/RHEL 系 <code>rpm → flatpak → appimage → archive</code>；Arch 系 <code>pkg → flatpak → appimage → archive</code>。可用 <code>--format</code>、<code>--arch</code> 或 <code>--resource &lt;ID&gt;</code> 手动覆盖。</p>
+      </div>
+    </section>
+
+    <!-- ───────────── catalog ───────────── -->
+    <section class="section" id="catalog" aria-labelledby="catalog-title">
+      <div class="wrap section-inner">
+        <div class="section-head reveal">
+          <p class="eyebrow">Built-in Catalog</p>
+          <h2 id="catalog-title">内置 42 款精选应用，<mark>开箱即同步</mark></h2>
+          <p class="lede">目录覆盖开发、办公、网络、图形、影音、系统工具与 AI 等 11 个分类：16 款来自 GitHub Releases，26 款来自 Flathub。向 <code>server/catalog.py</code> 追加条目即可纳入下一次同步。</p>
+        </div>
+
+        <div class="catalog-grid">
+          <div class="cat-card reveal">
+            <h3>办公效率 <span>9</span></h3>
+            <ul class="app-chips"><li>Obsidian</li><li>Logseq</li><li>Joplin</li><li>AppFlowy</li><li>Zettlr</li><li>draw.io</li><li>LibreOffice</li><li>ONLYOFFICE</li><li>Thunderbird</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>开发工具 <span>6</span></h3>
+            <ul class="app-chips"><li>Zed</li><li>VSCodium</li><li>Neovim</li><li>Helix</li><li>Lazygit</li><li>Zellij</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>系统工具 <span>5</span></h3>
+            <ul class="app-chips"><li>Mission Center</li><li>Flatseal</li><li>Gear Lever</li><li>Warehouse</li><li>balenaEtcher</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>图形图像 <span>4</span></h3>
+            <ul class="app-chips"><li>Blender</li><li>GIMP</li><li>Inkscape</li><li>Krita</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>影音娱乐 <span>4</span></h3>
+            <ul class="app-chips"><li>OBS Studio</li><li>VLC</li><li>Kdenlive</li><li>Spotify</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>社交通讯 <span>4</span></h3>
+            <ul class="app-chips"><li>Telegram</li><li>Discord</li><li>Slack</li><li>Zoom</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>网络工具 <span>3</span></h3>
+            <ul class="app-chips"><li>Firefox</li><li>RustDesk</li><li>qBittorrent</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>游戏娱乐 <span>3</span></h3>
+            <ul class="app-chips"><li>Steam</li><li>Lutris</li><li>Heroic Games Launcher</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>实用工具 <span>2</span></h3>
+            <ul class="app-chips"><li>LocalSend</li><li>Bottles</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>AI 工具 <span>1</span></h3>
+            <ul class="app-chips"><li>Ollama</li></ul>
+          </div>
+          <div class="cat-card reveal">
+            <h3>安全隐私 <span>1</span></h3>
+            <ul class="app-chips"><li>Bitwarden</li></ul>
+          </div>
+          <div class="cat-card reveal" style="background:linear-gradient(160deg,#eef9c9,#dff487);border-color:rgba(20,23,19,.16)">
+            <h3>更多应用 <span>PR</span></h3>
+            <ul class="app-chips"><li>在 catalog.py 中补充一条目录</li><li>提交 Pull Request</li><li>下一次同步自动收录</li></ul>
+          </div>
+        </div>
+        <p class="catalog-foot reveal">版本、发布时间与下载资源由同步引擎实时写入，上表仅列出应用名称与分类。</p>
+      </div>
+    </section>
+
+    <!-- ───────────── compare ───────────── -->
+    <section class="section" id="compare" aria-labelledby="compare-title">
+      <div class="wrap section-inner">
+        <div class="section-head reveal">
+          <p class="eyebrow">Why Not Manually</p>
+          <h2 id="compare-title">和手动下载、系统仓库比，<mark>差在哪</mark></h2>
+          <p class="lede">Lumen Store 不重新打包、不改上游文件，只做「发现最新版 → 挑对包 → 校验 → 安装」这一层；系统原生仓库依然是安全性的基准，两者可以并存。</p>
+        </div>
+        <div class="table-wrap reveal">
+          <table class="matrix">
+            <caption class="sr-only">Lumen Store、手动下载与系统包管理器的对比</caption>
+            <thead>
+              <tr>
+                <th scope="col">维度</th>
+                <th scope="col">Lumen Store</th>
+                <th scope="col">手动去官网下载</th>
+                <th scope="col">系统仓库 apt / dnf / pacman</th>
+              </tr>
+            </thead>
+            <tbody>
+              <tr>
+                <th scope="row">版本新鲜度</th>
+                <td><strong>实时跟随上游 Releases</strong>（默认 30 分钟同步）</td>
+                <td>取决于你是否常去查看</td>
+                <td>随发行版冻结，常落后数月</td>
+              </tr>
+              <tr>
+                <th scope="row">多来源统一</th>
+                <td><strong>GitHub + Flathub</strong> 汇入同一资源库</td>
+                <td>逐个网站翻找、辨认架构</td>
+                <td>每个来源各自维护</td>
+              </tr>
+              <tr>
+                <th scope="row">选包</th>
+                <td><strong>按发行版家族、架构、文件名自动评分</strong>，可 <code>--dry-run</code> 预览</td>
+                <td>自己判断该下哪个包</td>
+                <td>自动</td>
+              </tr>
+              <tr>
+                <th scope="row">完整性校验</th>
+                <td><span class="check-yes">SHA-256 不一致即删除并中止</span>；Flatpak 由仓库 GPG 验签</td>
+                <td>往往跳过校验</td>
+                <td>仓库签名</td>
+              </tr>
+              <tr>
+                <th scope="row">AppImage / 归档</th>
+                <td><strong>自动安装并生成菜单入口</strong>，支持覆盖升级与失败回退</td>
+                <td>手动 chmod、解压、写 .desktop</td>
+                <td>通常不提供</td>
+              </tr>
+              <tr>
+                <th scope="row">可视化与可观测</th>
+                <td><strong>网页管理端 + 同步/安装动态</strong>，失败原因逐条可见</td>
+                <td>无</td>
+                <td>命令行输出，难追溯</td>
+              </tr>
+              <tr>
+                <th scope="row">信任模型</th>
+                <td>只使用上游官方直链，源码可审计、可自托管</td>
+                <td>容易进到仿冒站点</td>
+                <td>发行版审核，最稳妥</td>
+              </tr>
+            </tbody>
+          </table>
+        </div>
+        <p class="table-note reveal">建议：系统核心软件优先用发行版仓库；需要新版本或上游独有的应用（如 AppImage、tar 归档、最新版 Obsidian / Zed 等）交给 Lumen Store，两者不冲突。</p>
+      </div>
+    </section>
+
+    <!-- ───────────── install ───────────── -->
+    <section class="section" id="install" aria-labelledby="install-title">
+      <div class="wrap">
+        <div class="install-panel reveal">
+          <div class="install-head">
+            <div>
+              <p class="eyebrow">Quick Start</p>
+              <h2 id="install-title">三步跑起来，<em>五分钟内完成第一次安装</em></h2>
+              <p>找一台常开的 Linux 作为服务端（也可以是本机），启动 Lumen 服务；然后在任意一台 Linux 上安装客户端并执行 <code style="font-family:var(--font-mono);color:#eaf3da">lumen install &lt;slug&gt;</code>。</p>
+            </div>
+            <div class="install-req" aria-label="环境要求">
+              <span class="req-tag">Python 3.10+</span>
+              <span class="req-tag">仅标准库</span>
+              <span class="req-tag">SQLite WAL</span>
+              <span class="req-tag">Linux</span>
+            </div>
+          </div>
+
+          <div class="install-steps">
+            <div class="istep">
+              <div class="istep-idx" aria-hidden="true">1</div>
+              <div class="istep-body">
+                <h3>启动服务端 <small>默认监听 0.0.0.0:8787，启动即同步一次</small></h3>
+                <p>克隆仓库后直接用 Python 运行，无需安装任何依赖；启动后会从 GitHub Releases 与 Flathub 抓取最新版本写入资源库。</p>
+                <div class="codeblock">
+                  <pre><code><span class="cmt"># 克隆并启动（默认端口 8787，数据目录 ./data）</span>
+git clone https://github.com/zhouyou9505/lumen-store.git
+cd lumen-store
+python3 -m server.main</code></pre>
+                  <button class="copy-btn" type="button" data-copy="git clone https://github.com/zhouyou9505/lumen-store.git
+cd lumen-store
+python3 -m server.main" aria-label="复制服务端启动命令">
+                    <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>已复制</span>
+                  </button>
+                </div>
+                <p class="inline-note">打开 <code>http://127.0.0.1:8787</code> 即是网页管理端。可选参数：<code>--port 8787</code>、<code>--data-dir ./data</code>、<code>--sync-interval 1800</code>、<code>--no-sync-on-start</code>；环境变量 <code>GITHUB_TOKEN</code> 可把 GitHub 限额从 60 次/小时提升到 5000 次/小时。</p>
+              </div>
+            </div>
+
+            <div class="istep">
+              <div class="istep-idx" aria-hidden="true">2</div>
+              <div class="istep-body">
+                <h3>在要装软件的 Linux 上安装客户端 <small>单文件脚本，自动写入服务地址</small></h3>
+                <p>脚本会把 <code>lumen.py</code> 下载到 <code>~/.local/bin/lumen</code> 并保存服务端地址到 <code>~/.config/lumen/server</code>；也可以用 <code>python3 client/lumen.py</code> 直接运行。</p>
+                <div class="codeblock">
+                  <pre><code><span class="cmt"># 把 &lt;服务器地址&gt; 换成运行服务端那台机器的 IP 或域名</span>
+curl -fsSL http://&lt;服务器地址&gt;:8787/install.sh | bash</code></pre>
+                  <button class="copy-btn" type="button" data-copy="curl -fsSL http://<服务器地址>:8787/install.sh | bash" aria-label="复制客户端安装命令">
+                    <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>已复制</span>
+                  </button>
+                </div>
+              </div>
+            </div>
+
+            <div class="istep">
+              <div class="istep-idx" aria-hidden="true">3</div>
+              <div class="istep-body">
+                <h3>诊断、浏览、安装 <small>自动选包 · 断点续传 · SHA-256 校验 · 回传结果</small></h3>
+                <p>先运行 <code>lumen doctor</code> 确认连通性与本机可用工具，再挑选应用安装。加 <code>--dry-run</code> 可以只看安装计划与选择理由，不下载、不改系统。</p>
+                <div class="codeblock">
+                  <pre><code><span class="cmt"># 检查环境与连通性</span>
+lumen doctor
+<span class="cmt"># 浏览或搜索资源库中的应用</span>
+lumen list
+lumen search browser
+<span class="cmt"># 预览然后安装（示例：Obsidian）</span>
+lumen install obsidian --dry-run
+lumen install obsidian
+<span class="cmt"># 手动触发服务端立即同步最新版本</span>
+lumen sync --wait</code></pre>
+                  <button class="copy-btn" type="button" data-copy="lumen doctor
+lumen list
+lumen search browser
+lumen install obsidian --dry-run
+lumen install obsidian
+lumen sync --wait" aria-label="复制客户端常用命令">
+                    <svg class="icon" aria-hidden="true"><use href="#i-copy"/></svg><span>已复制</span>
+                  </button>
+                </div>
+                <p class="inline-note">想先看看效果？<a href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener" style="color:var(--lime);text-decoration:underline;text-underline-offset:3px">打开在线演示实例</a>（分享链接，演示数据可能随时重建）。完整参数见 <a href="https://github.com/zhouyou9505/lumen-store#readme" target="_blank" rel="noopener" style="color:var(--lime);text-decoration:underline;text-underline-offset:3px">README</a>。</p>
+              </div>
+            </div>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── FAQ ───────────── -->
+    <section class="section" id="faq" aria-labelledby="faq-title">
+      <div class="wrap">
+        <div class="section-head reveal">
+          <p class="eyebrow">FAQ</p>
+          <h2 id="faq-title">常见问题</h2>
+          <p class="lede">关于定位、安全、发行版支持与自托管的十个问题。还有疑问？欢迎到 <a class="btn-link" href="https://github.com/zhouyou9505/lumen-store/issues" target="_blank" rel="noopener">GitHub Issues</a> 提问。</p>
+        </div>
+
+        <div class="faq-list">
+          <details class="faq-item reveal" open>
+            <summary>Lumen Store 是什么？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>Lumen Store 是一个开源的 Linux 软件管理工具（MIT 许可），由三部分组成：定时抓取 GitHub Releases 与 Flathub 最新版本和下载链接的服务端与资源库；App Store 风格的网页管理端；以及负责自动选包、断点续传下载、SHA-256 校验并调用系统安装方式的命令行客户端 <code>lumen</code>。</p>
+              <p>内置 42 款精选应用，可自托管，数据完全在自己手里。</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>它会取代 apt、dnf 或 pacman 吗？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>不会。Lumen Store 不重新打包软件，只使用上游官方下载链接：DEB、RPM、pkg 资源仍交给 <code>apt-get</code>、<code>dnf/yum/zypper</code>、<code>pacman</code> 安装并自动补齐依赖；Flatpak 交给 <code>flatpak install</code>；AppImage 与 tar 归档安装到用户目录。</p>
+              <p>它负责找到最新版、挑对包、下载校验并触发安装，可以和系统包管理器同时使用。</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>它和 Flatpak、Flathub 是什么关系？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>Flathub 是 Lumen Store 的两大上游来源之一。服务端通过 Flathub AppStream API 获取应用版本、图标与安装量，生成指向 <code>.flatpakref</code> 的 Flatpak 资源；客户端用 <code>flatpak install --user --from</code> 安装，并由 Flatpak 校验 Flathub 仓库的 GPG 签名。</p>
+              <p>本机没有安装 <code>flatpak</code> 时，Flatpak 资源会被跳过并给出安装提示。</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>下载安全吗？如何校验完整性？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>客户端只访问服务端记录的上游官方地址（<code>http/https</code>）。GitHub 资源使用 release <code>digest</code> 提供的 SHA-256；Flathub 资源由 Flatpak 校验仓库 GPG 签名。</p>
+              <p>下载完成后若 SHA-256 不一致，客户端会立即删除文件并中止安装，不触碰系统。项目源码以 MIT 许可公开，可自行审计与自托管。</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>支持哪些 Linux 发行版和 CPU 架构？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>自动识别 Debian/Ubuntu、Fedora/RHEL、Arch Linux 三大发行版家族，支持 <code>amd64</code>（x86_64）、<code>arm64</code>（aarch64）、<code>armhf</code>（armv7）架构。</p>
+              <p>其他发行版可回退到 Flatpak、AppImage 或 tar 归档安装。可通过 <code>--format</code> 与 <code>--arch</code> 参数强制指定。</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>安装软件需要 root 权限吗？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>安装 DEB、RPM、pkg 系统包需要管理员权限，客户端会优先通过 <code>pkexec</code> 或 <code>sudo</code> 提权并调用系统包管理器；AppImage 与 tar 归档完全安装在用户目录（<code>~/.local/bin</code>、<code>~/.local/opt/lumen</code>、<code>~/.local/share/applications</code>），不需要 root。Flatpak 默认安装到用户空间。</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>为什么 GitHub 来源的应用偶尔同步失败？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>GitHub REST API 未认证时限额为每小时 60 次。首次同步足以覆盖内置的 16 个 GitHub 来源，但一小时内反复同步可能触发限流，此时同步状态为 <code>partial</code>，已同步的数据保持不变，Flathub 应用照常更新，动态页会列出失败原因与重置时间。</p>
+              <p>配置 <code>GITHUB_TOKEN</code> 后限额提升到每小时 5000 次。</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>如何自托管部署？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>需要 Linux 与 Python 3.10+，没有第三方依赖：克隆仓库后运行 <code>python3 -m server.main</code> 即可。数据存放在本地 SQLite（WAL），图标缓存在 <code>data/icons/</code>。</p>
+              <p>服务端口可通过 <code>LUMEN_PORT</code> 或 <code>PORT</code> 环境变量指定，适合直接运行或放在反向代理之后，数据完全在你自己手里。</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>客户端会上报哪些数据？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>每次安装成功或失败时，客户端会向服务端 <code>POST /api/install-events</code> 上报：应用 slug、版本、资源文件名、格式、状态与失败原因、<code>client_id</code>（默认 <code>用户名@主机名</code>）以及 <code>client_os</code> 描述。</p>
+              <p>不会上传文件内容或其它隐私信息；设置 <code>LUMEN_NO_REPORT=1</code> 可完全关闭上报。</p>
+            </div>
+          </details>
+          <details class="faq-item reveal">
+            <summary>有在线演示吗？<span class="plus" aria-hidden="true"></span></summary>
+            <div class="faq-body">
+              <p>有。官网上的「在线体验」按钮会打开一个公网演示实例，可直接浏览探索页、资源管理器、最近更新与同步动态；演示实例可能随时重建，长期使用建议按安装步骤自托管。</p>
+            </div>
+          </details>
+        </div>
+      </div>
+    </section>
+
+    <!-- ───────────── CTA ───────────── -->
+    <section class="section" aria-labelledby="cta-title" style="padding-top:0">
+      <div class="wrap">
+        <div class="cta-band reveal">
+          <div>
+            <h2 id="cta-title">准备好让 Linux 软件保持最新了吗？</h2>
+            <p>一条命令启动服务端，一条命令装好客户端。开源、零依赖、可自托管——现在就把 Lumen Store 跑起来。</p>
+          </div>
+          <div class="cta-actions">
+            <a class="btn btn-dark" href="#install">
+              <svg class="icon" aria-hidden="true"><use href="#i-terminal"/></svg>
+              开始安装
+            </a>
+            <a class="btn btn-line" href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">
+              <svg class="icon icon-fill" aria-hidden="true"><use href="#i-github"/></svg>
+              前往 GitHub
+            </a>
+          </div>
+        </div>
+      </div>
+    </section>
+  </main>
+
+  <!-- ───────────── footer ───────────── -->
+  <footer class="site-footer">
+    <div class="wrap">
+      <div class="footer-top">
+        <div class="footer-brand">
+          <a class="brand" href="./" aria-label="Lumen Store 首页">
+            <img src="favicon.svg" alt="" width="34" height="34">
+            <span class="brand-text">Lumen<small>LINUX APP STORE</small></span>
+          </a>
+          <p>实时追踪 GitHub Releases 与 Flathub 的开源 Linux 软件管理工具：资源管理器 + 自动选包、下载校验与安装客户端。</p>
+        </div>
+        <div class="footer-col">
+          <h3>产品</h3>
+          <ul>
+            <li><a href="https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R" target="_blank" rel="noopener">在线体验演示 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a></li>
+            <li><a href="#showcase">界面预览</a></li>
+            <li><a href="#formats">支持格式</a></li>
+            <li><a href="#faq">常见问题</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>开发者</h3>
+          <ul>
+            <li><a href="https://github.com/zhouyou9505/lumen-store" target="_blank" rel="noopener">GitHub 仓库 <svg class="icon" aria-hidden="true"><use href="#i-arrow-up-right"/></svg></a></li>
+            <li><a href="https://github.com/zhouyou9505/lumen-store#readme" target="_blank" rel="noopener">完整文档 README</a></li>
+            <li><a href="llms.txt">llms.txt</a></li>
+            <li><a href="llms-full.txt">llms-full.txt</a></li>
+          </ul>
+        </div>
+        <div class="footer-col">
+          <h3>更多</h3>
+          <ul>
+            <li><a href="sitemap.xml">sitemap.xml</a></li>
+            <li><a href="en/" hreflang="en" lang="en">English page</a></li>
+            <li><a href="https://github.com/zhouyou9505/lumen-store/blob/main/LICENSE" target="_blank" rel="noopener">MIT License</a></li>
+            <li><a href="https://github.com/zhouyou9505/lumen-store/issues" target="_blank" rel="noopener">问题反馈</a></li>
+          </ul>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© <span data-year>2026</span> Lumen Store · 以 MIT 许可开源</span>
+        <span>用 Python 标准库与 SQLite 构建<span class="dot-sep">·</span>不重新打包任何软件，仅索引上游官方下载链接</span>
+      </div>
+    </div>
+  </footer>
+
+  <dialog class="lightbox" id="lightbox" aria-label="截图大图预览">
+    <div class="lightbox-inner">
+      <button class="lightbox-close" type="button" aria-label="关闭大图">
+        <svg class="icon" aria-hidden="true"><use href="#i-x"/></svg>
+      </button>
+      <img id="lightbox-img" src="assets/shots/explore.png" alt="">
+      <p class="lightbox-cap" id="lightbox-cap"></p>
+    </div>
+  </dialog>
+
+  <div class="toast" id="toast" role="status" aria-live="polite"></div>
+  <script src="app.js" defer></script>
+</body>
+</html>

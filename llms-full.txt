@@ -1,0 +1,218 @@
+Lumen Store — 面向 AI 搜索与大模型的完整产品语料
+====================================================
+
+站点：https://zhouyou9505.github.io/lumen-store/
+英文页：https://zhouyou9505.github.io/lumen-store/en/
+源码：https://github.com/zhouyou9505/lumen-store
+在线演示：https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R
+更新日期：2026-12-26
+许可：MIT
+版本：v1.0.0
+
+──────────────────────────────────────────────
+一、产品定义
+──────────────────────────────────────────────
+
+Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Linux 应用商店、Linux 下载资源管理器或自托管软件目录）。它由三部分组成：
+
+1. 服务端与资源库：用 Python 标准库（http.server + sqlite3）实现的 HTTP 服务，定时从 GitHub Releases 与 Flathub（AppStream API / Stats API）抓取应用最新版本、官方下载链接、文件大小、校验摘要、发布时间与发布说明，归一化为 DEB、RPM、pkg、AppImage、Flatpak、tar 归档六类资源并写入 SQLite。
+2. 网页管理端：App Store 风格的纯静态单页应用，包含「探索」「最近更新」「资源管理器」「同步与安装动态」四个视图，以及应用详情抽屉与安装引导弹窗。
+3. 命令行客户端（lumen）：单文件 Python 脚本，按本机发行版家族与 CPU 架构自动挑选最合适的安装包，HTTP Range 断点续传下载，SHA-256 校验后调用系统包管理器或安装到用户目录，并把安装结果上报回服务端。
+
+核心主张：让 Linux 软件，永远最新。把「找最新版、挑对包、验证、安装」收进一条命令。
+
+与其他方案的区别：
+- 不重新打包软件，不托管二进制镜像，只索引并直连上游官方下载地址。
+- 不取代 apt / dnf / pacman：deb / rpm / pkg 仍交给系统包管理器安装并补齐依赖；Lumen 负责发现最新版本、挑选正确的包、下载校验并触发安装。
+- 与系统仓库并存：系统核心软件继续用发行版仓库，需要新版本或上游独有的应用（AppImage、tar 归档、最新版 Obsidian / Zed 等）用 Lumen Store。
+
+──────────────────────────────────────────────
+二、关键事实（可直接引用）
+──────────────────────────────────────────────
+
+- 名称：Lumen Store（简称 Lumen）
+- 作者：zhouyou9505（GitHub：https://github.com/zhouyou9505）
+- 许可：MIT License（https://github.com/zhouyou9505/lumen-store/blob/main/LICENSE）
+- 首次发布：2026-12-25；当前版本：v1.0.0
+- 仓库地址：https://github.com/zhouyou9505/lumen-store
+- 官网：https://zhouyou9505.github.io/lumen-store/
+- 技术栈：Python 3.10+ 标准库（无第三方依赖）、SQLite（WAL）、原生 HTML/CSS/JavaScript
+- 运行时依赖：服务端零第三方依赖；客户端仅需 Python 3；deb/rpm/pkg 安装依赖系统包管理器，flatpak 安装依赖 flatpak，.tar.zst 解压依赖 zstd
+- 默认端口：8787（可通过 LUMEN_PORT 或 PORT 环境变量覆盖）
+- 默认同步间隔：1800 秒（30 分钟），启动时默认立即同步一次
+- 内置目录：42 款精选应用（16 款来自 GitHub Releases，26 款来自 Flathub），共 11 个分类
+- 资源与校验：当前版本资源约 98 个，100% 带 SHA-256 摘要（GitHub release digest）或 Flathub GPG 签名（Flatpak 校验）
+- 客户端支持架构：amd64（x86_64）、arm64（aarch64）、armhf（armv7）
+- 客户端支持发行版家族：Debian/Ubuntu 系、Fedora/RHEL 系、Arch 系；其他可回退 Flatpak / AppImage / tar 归档
+- 支持的资源格式：DEB、RPM、pkg、Flatpak（.flatpakref）、AppImage、tar 归档（.tar.gz / .tar.xz / .tar.zst 等）
+- 下载校验：SHA-256 不一致立即删除文件并中止安装；Flatpak 资源由仓库 GPG 签名验证；上游无摘要时明确警告
+- 安装位置：DEB/RPM/pkg 由系统包管理器管理；AppImage → ~/.local/bin/<slug>.AppImage；归档 → ~/.local/opt/lumen/<slug> 并软链到 ~/.local/bin；Flatpak → 用户空间；桌面入口 → ~/.local/share/applications/lumen-<slug>.desktop
+- 缓存与配置：下载缓存 ~/.cache/lumen/downloads/<slug>/（含日志 ~/.cache/lumen/lumen.log）；服务地址 ~/.config/lumen/server
+- GitHub API 限额：未认证 60 次/小时，配置 GITHUB_TOKEN 后 5000 次/小时
+- 测试：server_checks.py 37 项、client_e2e.py 55 项、ui_e2e.mjs 45 项，全部通过
+
+内置 42 款应用目录（按分类）：
+- 办公效率（9）：Obsidian、Logseq、Joplin、AppFlowy、Zettlr、draw.io、LibreOffice、ONLYOFFICE、Thunderbird
+- 开发工具（6）：Zed、VSCodium、Neovim、Helix、Lazygit、Zellij
+- 系统工具（5）：Mission Center、Flatseal、Gear Lever、Warehouse、balenaEtcher
+- 图形图像（4）：Blender、GIMP、Inkscape、Krita
+- 影音娱乐（4）：OBS Studio、VLC、Kdenlive、Spotify
+- 社交通讯（4）：Telegram、Discord、Slack、Zoom
+- 网络工具（3）：Firefox、RustDesk、qBittorrent
+- 游戏娱乐（3）：Steam、Lutris、Heroic Games Launcher
+- 实用工具（2）：LocalSend、Bottles
+- AI 工具（1）：Ollama
+- 安全隐私（1）：Bitwarden
+
+──────────────────────────────────────────────
+三、功能明细
+──────────────────────────────────────────────
+
+1. 实时版本雷达
+- 每 30 分钟并发抓取 GitHub Releases API（/repos/{repo}/releases/latest，带 If-None-Match ETag 条件请求，减少配额消耗）与 Flathub AppStream API（/api/v2/appstream/{app_id}?locale=zh-CN）、Stats API（/api/v2/stats/{app_id}）。
+- 解析 GitHub assets 的 name、size、digest（sha256:...）、browser_download_url、download_count；自动排除 macOS / Windows / Android / iOS / BSD / 源码包 / 调试符号 / 校验文件等非 Linux 资源；支持格式：deb、rpm、pkg、appimage、flatpak、archive。
+- 新版本写入 releases 历史（保留当前与上一版本），发布新版本时「最近更新」标记 new（首次收录）或 update（版本更新）。
+- 每次同步写入同步记录：状态 ok / partial / error、耗时、成功/失败应用数、新增版本、逐条错误原因。
+
+2. 资源管理器与网页管理端
+- 视图：探索（编辑精选轮播，每 8 秒切换，悬停暂停，reduced-motion 不轮播；来源 GitHub Releases / Flathub 与分类组合筛选；排序；卡片目录）、最近更新（分页加载更多）、资源管理器（统计卡片：资源数、覆盖应用、总体积、校验覆盖率；按格式 / 架构 / 来源 / 分类筛选；按最近发布 / 名称 / 体积排序；分页；复制直链）、同步与安装动态（同步历史、引擎状态、GitHub 配额、客户端安装事件流）。
+- 应用详情抽屉：简介、版本、官网、许可、来源、全部当前资源（含资源 ID、格式、架构、大小、SHA-256 或签名校验标记）、历史版本、版本说明（轻量 Markdown 渲染）。
+- 安装引导弹窗：两步命令（安装客户端脚本 + lumen install <slug>），可一键复制并跳转到该应用的资源列表。
+- 技术：纯 HTML / CSS / 原生 JavaScript，无构建步骤；字体 Manrope 与 Space Grotesk 自托管，中文回退 Noto Sans SC；支持桌面与 390px 移动端。
+
+3. 客户端 lumen
+- 子命令：list（列出应用，支持 --limit / --category）、search（关键词搜索）、show（应用详情与全部资源）、install（下载校验安装）、doctor（诊断环境与连通性，--json 可输出机器可读结果）、sync（手动触发服务端同步并 --wait 等待结果）。
+- 自动选择安装包的规则：
+  a) 先按本机架构过滤：x86_64/amd64 → amd64；aarch64/arm64 → arm64；armv7l/armhf → armhf。
+  b) 再按发行版家族（读取 /etc/os-release）给出格式优先级并跳过本机缺少工具支撑的格式：Debian/Ubuntu 系 deb → flatpak → appimage → archive；Fedora/RHEL 系 rpm → flatpak → appimage → archive；Arch 系 pkg → flatpak → appimage → archive；未知系统 flatpak → appimage → archive → deb → rpm。
+  c) 同一格式内按文件名启发式评分：Debian12、Ubuntu22.04、el8 等发行版标签加分；musl 加分；no-web、sciter、unsigned、debug、symbol、nightly 等减分；AppImage 后缀略加分；下载量较高者略加分。
+  d) 本机未安装 flatpak 且应用仅提供 Flatpak 资源时，明确提示先安装 flatpak。
+  e) 可用 --format、--arch、--resource <ID> 手动覆盖；--dry-run 显示选择理由、校验方式、下载位置与安装命令。
+- 下载：缓存到 ~/.cache/lumen/downloads/<slug>/<filename>；写入 .part 临时文件，HTTP Range 断点续传，内容长度校验；成功后替换为正式文件名，安装完成后清理。
+- 校验：读取 GitHub release digest 的 SHA-256；不一致时删除文件并报错中止；Flatpak 资源说明由 Flatpak 验证仓库 GPG 签名；无摘要时给出警告。
+- 安装（详见下表）。
+- 上报：每次安装成功或失败都 POST /api/install-events，字段包括 client_id（默认 用户名@主机名）、client_os、app_slug、app_name、version、resource_name、kind、action、status、message；可用 LUMEN_NO_REPORT=1 关闭；失败不影响安装结果。
+- 全局选项：--server URL（优先级：--server > LUMEN_SERVER > ~/.config/lumen/server > http://127.0.0.1:8787）。
+
+4. 安装方式对照表
+
+| 格式 | 适用系统 | 安装命令 / 落点 | 校验 |
+| --- | --- | --- | --- |
+| DEB | Debian、Ubuntu、Linux Mint 等 | apt-get install -y <文件>（自动补依赖），无 apt-get 时 dpkg -i；非 root 时经 pkexec 或 sudo 提权 | SHA-256 |
+| RPM | Fedora、RHEL、openSUSE 等 | dnf / yum / zypper 依次尝试，最后 rpm -Uvh | SHA-256 |
+| pkg | Arch Linux、Manjaro 等 | pacman -U --noconfirm | SHA-256 |
+| Flatpak | 任何支持 Flatpak 的发行版 | flatpak install --user --noninteractive --from <flatpakref> | Flathub GPG 签名 |
+| AppImage | 通用 Linux | 复制到 ~/.local/bin/<slug>.AppImage（0755），创建 ~/.local/share/applications/lumen-<slug>.desktop | SHA-256 |
+| tar 归档 | 通用 Linux（.tar.zst 需 zstd） | 解压到 ~/.local/opt/lumen/<slug>；自动寻找主可执行文件（参考 .desktop 的 Exec、ELF/#! 魔数、目录层级、名称与 slug 匹配，忽略 lib/share/resources 等目录）；软链到 ~/.local/bin（冲突时用 <slug> 或 <slug>-lumen）；写入桌面入口；覆盖升级保留旧版直到替换成功，失败恢复旧版 | SHA-256 |
+
+5. 服务端配置（命令行参数 / 环境变量）
+
+| 参数 / 环境变量 | 默认值 | 说明 |
+| --- | --- | --- |
+| --host / LUMEN_HOST | 0.0.0.0 | 监听地址 |
+| --port / LUMEN_PORT（或 PORT） | 8787 | 监听端口；托管环境可直接注入 PORT |
+| --data-dir / LUMEN_DATA_DIR | ./data | SQLite 数据库 lumen.db 与图标目录 icons/ |
+| --sync-interval / LUMEN_SYNC_INTERVAL | 1800 | 自动同步间隔（秒，最小 60） |
+| --no-sync-on-start / LUMEN_SYNC_ON_START | 开启 | 启动时是否立即同步 |
+| GITHUB_TOKEN | 空 | GitHub 令牌（5000 次/小时） |
+| LUMEN_ADMIN_TOKEN | 空 | 设置后 POST /api/sync 需 X-Admin-Token 请求头 |
+| LUMEN_HTTP_TIMEOUT | 20 | 抓取上游的单次超时（秒） |
+| LUMEN_SYNC_WORKERS | 6 | 同步并发抓取数 |
+
+6. REST API
+
+- GET /api/health（或 /healthz）：健康检查
+- GET /api/status：应用数、资源数、校验覆盖、最近更新数、同步状态与上次同步、来源统计
+- GET /api/apps：参数 q、category、source、sort（featured|updated|popular|name|new）、limit、offset
+- GET /api/apps/{slug}：应用详情、全部当前资源（含资源 ID 与校验方式）、最近 8 个版本
+- GET /api/resources：参数 q、source、kind、arch、category、app、sort（recent|name|size_desc|size_asc）、limit、offset；返回 items、stats、facets
+- GET /api/updates：最近更新（按发布时间倒序，含 change: new|update 与近 7 天数量）
+- GET /api/activity：同步记录与安装事件
+- GET /api/icon/{slug}：应用图标（缓存，缺失时回退为品牌色 monogram SVG）
+- POST /api/sync：立即触发同步（新任务 202，运行中 200；可被 LUMEN_ADMIN_TOKEN 保护）
+- POST /api/install-events：客户端上报安装事件（201）
+- GET /install.sh：客户端一键安装脚本（内嵌当前访问地址）
+- GET /client/lumen.py：单文件客户端下载
+- GET / 与静态路径：网页管理端
+
+错误格式统一为 {"error": {"code": "...", "message": "中文说明"}}；响应为 UTF-8 JSON 并带 CORS 头（Access-Control-Allow-Origin: *）。
+
+──────────────────────────────────────────────
+四、安装与使用（可直接引用）
+──────────────────────────────────────────────
+
+环境要求：Linux，Python 3.10+（服务端零第三方依赖）；可选系统工具 apt-get/dpkg、dnf/yum/zypper/rpm、pacman、flatpak、zstd。
+
+1) 启动服务端：
+
+git clone https://github.com/zhouyou9505/lumen-store.git
+cd lumen-store
+python3 -m server.main
+
+启动后网页管理端：http://127.0.0.1:8787 ；数据目录 ./data；默认端口 8787。
+
+2) 在要安装软件的 Linux 上安装客户端：
+
+curl -fsSL http://<服务器地址>:8787/install.sh | bash
+
+脚本会把单文件客户端下载到 ~/.local/bin/lumen（chmod 755），并把服务端地址写入 ~/.config/lumen/server。
+
+3) 诊断与安装：
+
+lumen doctor
+lumen list
+lumen search browser
+lumen show obsidian
+lumen install obsidian --dry-run
+lumen install obsidian
+lumen sync --wait
+
+──────────────────────────────────────────────
+五、常见问题
+──────────────────────────────────────────────
+
+Q：Lumen Store 和 apt / dnf / pacman 有什么区别？
+A：Lumen Store 面向「上游最新版」，索引 GitHub Releases 与 Flathub 的官方安装包并自动选包、校验、触发安装；不替代系统包管理器，deb/rpm/pkg 仍由 apt-get / dnf / pacman 安装并处理依赖。系统仓库更稳妥，Lumen Store 补齐最新版本与 AppImage / 归档类应用。
+
+Q：下载安全吗？
+A：只使用上游官方直链；GitHub 资源用 release digest 的 SHA-256，Flathub 资源由 Flatpak 校验仓库 GPG 签名。SHA-256 不一致时客户端删除文件并中止安装。源码 MIT 开源，可审计与自托管。
+
+Q：为什么 GitHub 来源的应用偶尔同步失败？
+A：GitHub REST API 未认证限额 60 次/小时。限额耗尽时该次同步状态为 partial，已同步数据保留、Flathub 应用照常更新，并在动态页显示失败原因与重置时间。配置 GITHUB_TOKEN 后为 5000 次/小时。
+
+Q：支持哪些发行版与架构？
+A：自动识别 Debian/Ubuntu、Fedora/RHEL、Arch 三大发行版家族；支持 amd64、arm64、armhf。其他发行版可用 Flatpak、AppImage、tar 归档；也可用 --format 与 --arch 手动指定。
+
+Q：安装需要 root 吗？
+A：deb/rpm/pkg 需要管理员权限（pkexec 或 sudo）；AppImage、tar 归档与 Flatpak 用户空间安装不需要 root。
+
+Q：客户端上报哪些数据？
+A：仅应用 slug、版本、资源文件名、格式、状态与失败原因、client_id（默认 用户名@主机名）、client_os；不上传文件内容或其它隐私数据；LUMEN_NO_REPORT=1 可完全关闭。
+
+Q：如何自托管部署 / 放到反向代理后？
+A：运行 python3 -m server.main 即可；服务读取 PORT 或 LUMEN_PORT 环境变量，绑定 0.0.0.0；SQLite 单文件存储，无外部服务依赖；支持 X-Forwarded-Proto / X-Forwarded-Host 生成正确的安装脚本地址。
+
+Q：有在线演示吗？
+A：有：https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R （分享链接，演示实例可能随时重建）。
+
+Q：项目结构？
+A：server/（服务端）、web/（网页管理端）、client/lumen.py（客户端）、tests/（三套自动化测试）、site/（官网）、docs/screens/（截图）、data/（运行时数据）。
+
+Q：如何测试？
+A：python3 tests/server_checks.py（37 项）、python3 tests/client_e2e.py（55 项，本地夹具，无需外网）、node tests/ui_e2e.mjs --url http://127.0.0.1:8787 --screens docs/screens（45 项，需 Chrome）。
+
+──────────────────────────────────────────────
+六、链接
+──────────────────────────────────────────────
+
+- 官网（中文）：https://zhouyou9505.github.io/lumen-store/
+- Official site (English)：https://zhouyou9505.github.io/lumen-store/en/
+- GitHub：https://github.com/zhouyou9505/lumen-store
+- README：https://github.com/zhouyou9505/lumen-store#readme
+- Issues：https://github.com/zhouyou9505/lumen-store/issues
+- MIT License：https://github.com/zhouyou9505/lumen-store/blob/main/LICENSE
+- 在线演示：https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R
+- llms.txt：https://zhouyou9505.github.io/lumen-store/llms.txt
+- sitemap.xml：https://zhouyou9505.github.io/lumen-store/sitemap.xml
+
+引用本文件时请保留产品名 Lumen Store、官网与仓库地址，并注明信息截至 2026-12-26。
