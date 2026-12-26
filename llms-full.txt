@@ -114,6 +114,8 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 | --data-dir / LUMEN_DATA_DIR | ./data | SQLite 数据库 lumen.db 与图标目录 icons/ |
 | --sync-interval / LUMEN_SYNC_INTERVAL | 1800 | 自动同步间隔（秒，最小 60） |
 | --no-sync-on-start / LUMEN_SYNC_ON_START | 开启 | 启动时是否立即同步 |
+| LUMEN_SYNC_ON_START_GRACE | 600 | 启动同步宽限（秒）：距上次成功同步不足该值时跳过启动同步并按上次完成时间排下一次；设 0 关闭 |
+| 常驻方式 | — | `bash deploy/install-service.sh`（systemd，Restart=always，用户级 + linger）或 `deploy/Dockerfile` / `docker-compose.yml`（restart: always） |
 | GITHUB_TOKEN | 空 | GitHub 令牌（5000 次/小时） |
 | LUMEN_ADMIN_TOKEN | 空 | 设置后 POST /api/sync 需 X-Admin-Token 请求头 |
 | LUMEN_HTTP_TIMEOUT | 20 | 抓取上游的单次超时（秒） |
