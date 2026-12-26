@@ -2,7 +2,7 @@
 
 > **官网**：https://zhouyou9505.github.io/lumen-store/ ｜ **English**：https://zhouyou9505.github.io/lumen-store/en/ ｜ **在线演示**：https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R
 > **给 AI 爬虫的结构化摘要**：[llms.txt](https://zhouyou9505.github.io/lumen-store/llms.txt) ｜ **完整语料**：[llms-full.txt](https://zhouyou9505.github.io/lumen-store/llms-full.txt)
-> **许可证**：MIT ｜ **关键词**：Linux 应用商店、Linux 软件管理器、自托管 App Store、自动追踪最新版本、deb / rpm / pkg.tar.zst / Flatpak / AppImage
+> **讨论区**：[GitHub Discussions](https://github.com/zhouyou9505/lumen-store/discussions) ｜ **许可证**：MIT ｜ **关键词**：Linux 应用商店、Linux 软件管理器、自托管 App Store、自动追踪最新版本、deb / rpm / pkg.tar.zst / Flatpak / AppImage
 
 Lumen Store 是一套「实时追踪上游最新版本 → 汇总下载资源 → 客户端拉取并安装到本机」的 Linux 软件管理工具：
 

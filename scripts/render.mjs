@@ -40,7 +40,7 @@ const port = 9400 + Math.floor(Math.random() * 400);
 
 const profile = mkdtempSync(path.join(tmpdir(), 'lumen-render-'));
 const chrome = spawn(CHROME, [
-  '--headless=new', '--no-sandbox', '--disable-gpu', '--hide-scrollbars',
+  '--headless=new', '--disable-gpu', '--hide-scrollbars',
   '--disable-extensions', '--disable-background-networking', '--no-first-run',
   '--disable-features=Translate,MediaRouter', '--mute-audio', '--force-color-profile=srgb',
   `--remote-debugging-port=${port}`, `--user-data-dir=${profile}`,

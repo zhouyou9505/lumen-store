@@ -210,6 +210,7 @@ A：python3 tests/server_checks.py（37 项）、python3 tests/client_e2e.py（5
 - GitHub：https://github.com/zhouyou9505/lumen-store
 - README：https://github.com/zhouyou9505/lumen-store#readme
 - Issues：https://github.com/zhouyou9505/lumen-store/issues
+- GitHub Discussions（问答与反馈）：https://github.com/zhouyou9505/lumen-store/discussions
 - MIT License：https://github.com/zhouyou9505/lumen-store/blob/main/LICENSE
 - 在线演示：https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R
 - llms.txt：https://zhouyou9505.github.io/lumen-store/llms.txt
