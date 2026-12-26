@@ -11,6 +11,28 @@
 | 给 AI 读的摘要 | https://zhouyou9505.github.io/lumen-store/llms.txt |
 | 完整语料 | https://zhouyou9505.github.io/lumen-store/llms-full.txt |
 
+## 已自动完成的发布
+
+| 渠道 | 地址 | 状态 |
+| --- | --- | --- |
+| GitHub 公开仓库 | https://github.com/zhouyou9505/lumen-store | ✅ 已推送（main + gh-pages），已设 homepage / topics |
+| GitHub Pages 官网 | https://zhouyou9505.github.io/lumen-store/ | ✅ 已上线（中英文、llms.txt、llms-full.txt、sitemap、robots、JSON-LD、og 封面） |
+| GitHub Release v1.0.0 | https://github.com/zhouyou9505/lumen-store/releases/tag/v1.0.0 | ✅ |
+| GitHub Discussions 发布帖 | https://github.com/zhouyou9505/lumen-store/discussions/1 | ✅ |
+| IndexNow（Bing / Yandex / Seznam / Naver） | POST https://api.indexnow.org/indexnow | ✅ 202 Accepted，已提交 4 个 URL |
+| 在线演示 | https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R | ✅ 运行中 |
+
+## 需手动发布（本机无可用发帖账号自动化通道）
+
+| 平台 | 稿件 | 入口 |
+| --- | --- | --- |
+| 知乎专栏 / 回答 | `zhihu.md` | https://zhuanlan.zhihu.com/write |
+| 掘金 | `zhihu.md` | https://juejin.cn/editor/drafts/new |
+| V2EX（分享创造节点） | `zhihu.md` 精简版 | https://www.v2ex.com/new |
+| DEV.to | `devto.md` | https://dev.to/new |
+| Reddit r/linux | `devto.md` | https://www.reddit.com/r/linux/submit |
+| Hacker News (Show HN) | `devto.md` | https://news.ycombinator.com/submit |
+
 ## 已准备好的稿件
 
 | 文件 | 适用平台 | 语言 | 标题 |
