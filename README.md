@@ -6,7 +6,7 @@
 
 Lumen Store 是一套「实时追踪上游最新版本 → 汇总下载资源 → 客户端拉取并安装到本机」的 Linux 软件管理工具：
 
-- **服务端**：定时（默认每 30 分钟）从 **GitHub Releases** 与 **Flathub（AppStream API）** 抓取 42 款精选应用的最新版本、发布说明与安装包下载地址，归一化为资源库写入 SQLite；同时提供网页管理端、REST API、图标缓存和一键安装脚本。
+- **服务端**：定时（默认每 30 分钟）从 **GitHub Releases**、**Flathub（AppStream API）** 与 **厂商官方更新接口**（Cursor、WorkBuddy）抓取 53 款精选应用的最新版本、发布说明与安装包下载地址，归一化为资源库写入 SQLite；同时提供网页管理端、REST API、图标缓存和一键安装脚本。
 - **网页管理端**：App Store 风格的应用探索页、最近更新、资源管理器（按格式/架构/来源/校验方式筛选、分页、跳转应用）、同步与安装动态、应用详情抽屉（下载资源 + 版本说明 + 安装引导）。
 - **Linux 客户端**：单文件 Python 3 CLI（`lumen`），按本机发行版与架构自动挑选最合适的安装包 → 断点续传下载 → SHA-256 校验 → 调用 `apt-get` / `dnf` / `pacman` / `flatpak` 或用户级安装（AppImage、tar 归档）→ 把安装结果上报回服务端的「同步与安装动态」。
 
@@ -29,7 +29,7 @@ python3 -m server.main                 # 默认监听 0.0.0.0:8787，数据目�
 | 健康检查 | http://127.0.0.1:8787/api/health |
 | 客户端安装命令 | `curl -fsSL http://127.0.0.1:8787/install.sh | bash` |
 
-启动时会**立即同步一次**（可用 `--no-sync-on-start` 关闭），之后按间隔自动同步。网络可达时，首次同步会把 42 款应用、约 100 个安装资源写入资源库。
+启动时会**立即同步一次**（可用 `--no-sync-on-start` 关闭），之后按间隔自动同步。网络可达时，首次同步会把 53 款应用、约 120 个安装资源写入资源库。
 
 ### 服务端参数与环境变量
 
@@ -100,7 +100,7 @@ docker run -d --name lumen-store --restart always -p 8787:8787 \
 
 ### 关键：配置 `GITHUB_TOKEN`，否则「定时更新」会经常是半成品
 
-GitHub REST API 匿名限额按出口 IP 共享：**60 次/小时**。内置 16 个 GitHub 来源每轮最多消耗 16 次（条件请求 304 不计数），也就是说同一 IP 下每小时最多完整同步 3 轮左右；一旦超额，当轮状态为 `partial`（Flathub 的 26 个来源照常更新，已同步数据保留，错误写进动态并在限额重置后自动恢复）。配置任意只读 `GITHUB_TOKEN`（classic 或 fine-grained，无需任何 scope）后限额变为 **5000 次/小时**，30 分钟一轮完全够用。
+GitHub REST API 匿名限额按出口 IP 共享：**60 次/小时**。内置 17 个 GitHub 来源每轮最多消耗 17 次（条件请求 304 不计数），也就是说同一 IP 下每小时最多完整同步 3 轮左右；一旦超额，当轮状态为 `partial`（Flathub 的 34 个与官方渠道的 2 个来源照常更新，已同步数据保留，错误写进动态并在限额重置后自动恢复）。配置任意只读 `GITHUB_TOKEN`（classic 或 fine-grained，无需任何 scope）后限额变为 **5000 次/小时**，30 分钟一轮完全够用。
 
 ### 在线演示实例的说明
 
@@ -186,6 +186,7 @@ lumen sync --wait                   # 触发并等待同步结束，打印结果
 | --- | --- | --- |
 | GitHub Releases | `https://api.github.com/repos/{repo}/releases/latest` | 使用 `If-None-Match` 条件请求减少配额消耗；解析 `assets[]` 的 `name/size/digest/browser_download_url/download_count`，按扩展名归类为 `deb/rpm/pkg/appimage/archive`，自动排除 macOS/Windows/Android/BSD/源码/符号表等非 Linux 资源；`digest` 的 `sha256:...` 作为校验值 |
 | Flathub | `https://flathub.org/api/v2/appstream/{app_id}?locale=zh-CN`、`/api/v2/stats/{app_id}`、AppStream 图标 | 取稳定版中的最新版本作为当前版本，生成指向 `https://dl.flathub.org/repo/appstream/{app_id}.flatpakref` 的 `flatpak` 资源，校验方式标为 GPG 签名；同时更新安装量、图标与版本说明 |
+| 官方渠道（vendor） | Cursor：`https://www.cursor.com/api/download?platform=linux-x64|linux-arm64&releaseTrack=stable`；WorkBuddy：`https://www.codebuddy.cn/v2/update?platform=workbuddy-linux-{x64,arm64}-{deb,rpm}` | 直接调用厂商 JSON 更新接口，归一化为 `deb/rpm/appimage` 资源；WorkBuddy 的 `sha256hash` 作为 SHA-256 校验值，Cursor 接口未提供摘要时明确标注并在安装前警告 |
 
 同步行为：
 
@@ -194,7 +195,11 @@ lumen sync --wait                   # 触发并等待同步结束，打印结果
 - 每次同步（手动 / 启动 / 定时）都写入 `sync_runs`：状态 `ok` / `partial` / `error`、成功/失败应用数、`changes`（新应用、新版本）和 `errors`（逐个应用的中文原因）。
 - 「资源管理器」只展示当前版本（`is_current=1`）的资源，并实时统计 SHA-256 校验数与签名校验数。
 
-内置目录共 42 款应用（16 个 GitHub 来源 + 26 个 Flathub 来源），定义在 `server/catalog.py`，包含中英文名称、分类、中文简介与描述的策展字段；向目录中追加条目后重启即可纳入同步。
+内置目录共 53 款应用（17 个 GitHub 来源 + 34 个 Flathub 来源 + 2 个官方渠道来源），定义在 `server/catalog.py`，包含中英文名称、分类、中文简介与描述的策展字段；向目录中追加条目后重启即可纳入同步。
+
+已收录的中文应用：微信、QQ、钉钉、WPS Office、腾讯会议、百度网盘、网易云音乐、迅雷（均来自 Flathub，由官方或社区维护的 Flatpak 构建）；Telegram 桌面版同样在列。
+
+官方渠道（`source="vendor"`）用于不在 GitHub Releases / Flathub 上发布的应用：`server/sources.py` 中的 `fetch_vendor` 按 `source_ref` 分派到 `fetch_cursor`（www.cursor.com/api/download）与 `fetch_workbuddy`（www.codebuddy.cn/v2/update），返回与其他来源一致的归一化结构（版本、直链、架构、SHA-256，若接口提供）。
 
 ---
 
@@ -250,8 +255,8 @@ lumen-store/
 ├── server/                 # 服务端（Python 标准库，无第三方依赖）
 │   ├── main.py             # 入口：python3 -m server.main
 │   ├── config.py           # 配置与环境变量
-│   ├── catalog.py          # 42 款应用的策展目录
-│   ├── sources.py          # GitHub Releases / Flathub 抓取、资源分类与架构归一化
+│   ├── catalog.py          # 53 款应用的策展目录
+│   ├── sources.py          # GitHub Releases / Flathub / 官方渠道抓取、资源分类与架构归一化
 │   ├── database.py         # SQLite 表结构、原子落库
 │   ├── sync.py             # 同步调度、图标缓存
 │   └── api.py              # REST API + 静态资源 + install.sh
@@ -293,7 +298,7 @@ python3 tests/server_checks.py
 
 ## 已知限制与注意事项
 
-1. **GitHub API 限流**：未认证请求每小时 60 次。首次同步 16 个 GitHub 来源够用，但如果在 1 小时内反复重启/手动同步（已加 `LUMEN_SYNC_ON_START_GRACE` 默认 10 分钟宽限以减少重启触发），会返回速率上限错误，此时同步状态为 `partial`，Flathub 应用照常更新，已有数据保持不变，网页「同步与安装动态」会显示每个失败应用的原因与重置时间。**建议配置 `GITHUB_TOKEN`**（认证后 5000 次/小时），或调大 `LUMEN_SYNC_INTERVAL`。
+1. **GitHub API 限流**：未认证请求每小时 60 次。首次同步 17 个 GitHub 来源够用，但如果在 1 小时内反复重启/手动同步（已加 `LUMEN_SYNC_ON_START_GRACE` 默认 10 分钟宽限以减少重启触发），会返回速率上限错误，此时同步状态为 `partial`，Flathub 应用照常更新，已有数据保持不变，网页「同步与安装动态」会显示每个失败应用的原因与重置时间。**建议配置 `GITHUB_TOKEN`**（认证后 5000 次/小时），或调大 `LUMEN_SYNC_INTERVAL`。
 2. **Flatpak 应用依赖本机 `flatpak`**：Firefox、GIMP 等仅提供 Flatpak 资源。未安装 `flatpak` 时客户端会明确提示先安装；安装后重新执行即可。
 3. **下载速度取决于上游网络**：本轮开发环境访问 GitHub 资源域名极慢（约 7 KB/s），因此真实大文件下载未在开发环境完整跑完；下载/续传/校验/安装链路由 `tests/client_e2e.py` 用本地夹具完整验证，真实资源数据（名称、地址、大小、SHA-256）来自上游实时同步。在正常网络下直接执行 `lumen install <slug>` 即可。
 4. **`deb/rpm/pkg/flatpak` 的实际安装未在本机执行**（开发环境无免密提权且为避免修改本机系统），仅验证了 `--dry-run` 计划与命令生成；`archive` 与 `appimage` 的用户级安装已实测。首次真实安装系统包时若弹窗要求管理员密码属于正常现象。

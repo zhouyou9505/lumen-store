@@ -257,6 +257,9 @@ class SyncManager:
         if app["source"] == "flathub":
             payload = sources.fetch_flathub(app, timeout=self.config.http_timeout)
             return {"payload": payload, "rate": None}
+        if app["source"] == "vendor":
+            payload = sources.fetch_vendor(app, timeout=self.config.http_timeout)
+            return {"payload": payload, "rate": None}
         raise sources.UpstreamError(f"未知软件源：{app['source']}")
 
     # ───────────────────────────── icon cache ─────────────────────────────

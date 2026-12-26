@@ -159,7 +159,7 @@ async function main() {
   })()`);
   check('探索页标题正确', explore.title.includes('Lumen'), explore.title);
   check('Hero 展示精选应用', !!explore.heroTitle && !!explore.heroSummary, `${explore.heroTitle} / ${explore.heroSummary}`);
-  check('应用卡片数量为 42', explore.cards === 42, `cards=${explore.cards}`);
+  check('应用卡片数量为 53', explore.cards === 53, `cards=${explore.cards}`);
   check('分类筛选 chips 渲染', explore.chips >= 10, `chips=${explore.chips}`);
   check('探索页无横向溢出', !explore.overflow);
   check('探索页无破图', explore.brokenImages.length === 0, explore.brokenImages.join(', '));
@@ -169,17 +169,17 @@ async function main() {
 
   // filter by category chip (开发工具)
   await evalJs(`[...document.querySelectorAll('.chip')].find(c => c.dataset.category === '开发工具')?.click()`);
-  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === 6);
+  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === 7);
   const devCount = await evalJs(`document.querySelectorAll('.app-card').length`);
-  check('分类筛选：开发工具 6 款', devCount === 6, `cards=${devCount}`);
+  check('分类筛选：开发工具 7 款', devCount === 7, `cards=${devCount}`);
   // source toggle within explore
   await evalJs(`[...document.querySelectorAll('.seg button')].find(b => b.dataset.source === 'github')?.click()`);
   await waitFor(async () => (await evalJs(`document.querySelector('.result-line')?.textContent || ''`)).includes('GitHub Releases'));
   const devGithub = await evalJs(`document.querySelectorAll('.app-card').length`);
-  check('分类 + 来源组合筛选生效', devGithub === 6, `cards=${devGithub}`);
+  check('分类 + 来源组合筛选生效（开发工具 × GitHub = 6）', devGithub === 6, `cards=${devGithub}`);
   // clear filters
   await evalJs(`document.querySelector('[data-action="clear-filters"]')?.click()`);
-  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === 42);
+  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === 53);
 
   // search input
   await evalJs(`(() => { const i = document.querySelector('#global-search'); i.value = 'firefox'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
@@ -187,7 +187,7 @@ async function main() {
   const searchHit = await evalJs(`document.querySelector('.app-card h3')?.textContent`);
   check('全局搜索 firefox 命中 1 个应用', searchHit === 'Firefox', String(searchHit));
   await evalJs(`(() => { const i = document.querySelector('#global-search'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
-  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === 42);
+  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === 53);
 
   // hero next
   const heroBefore = await evalJs(`document.querySelector('.hero-title')?.textContent`);
@@ -347,7 +347,7 @@ async function main() {
   }))()`);
   check('移动端探索页无横向溢出', mobileExplore.scrollWidth <= mobileExplore.innerWidth + 1, `scrollWidth=${mobileExplore.scrollWidth}`);
   check('移动端底部导航为 fixed', mobileExplore.bottomNav === 'fixed', mobileExplore.bottomNav);
-  check('移动端卡片完整渲染', mobileExplore.cards === 42, `cards=${mobileExplore.cards}`);
+  check('移动端卡片完整渲染', mobileExplore.cards === 53, `cards=${mobileExplore.cards}`);
   await shot('mobile-explore.png');
 
   await evalJs(`location.hash = '#/resources'`);

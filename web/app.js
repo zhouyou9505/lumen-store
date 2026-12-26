@@ -7,8 +7,8 @@
 
   // ───────────────────────────── constants ─────────────────────────────
   const ROUTES = ['explore', 'updates', 'resources', 'activity'];
-  const SOURCE_NAMES = { github: 'GitHub Releases', flathub: 'Flathub' };
-  const SOURCE_SHORT = { github: 'GitHub', flathub: 'Flathub' };
+  const SOURCE_NAMES = { github: 'GitHub Releases', flathub: 'Flathub', vendor: '官方渠道' };
+  const SOURCE_SHORT = { github: 'GitHub', flathub: 'Flathub', vendor: '官方渠道' };
   const KIND_LABELS = { deb: 'DEB', rpm: 'RPM', pkg: 'PKG', appimage: 'AppImage', flatpak: 'Flatpak', archive: '归档', other: '文件' };
   const KIND_LONG = {
     deb: 'Debian / Ubuntu 安装包', rpm: 'Fedora / RHEL 安装包', pkg: 'Arch Linux 安装包',
@@ -484,7 +484,7 @@
         <div class="intro-copy">
           <p class="eyebrow"><span class="eyebrow-line"></span>实时更新的 Linux 应用商店</p>
           <h1 class="intro-title">好软件，<span class="hl">永远最新。</span></h1>
-          <p class="intro-sub">从 GitHub Releases 与 Flathub 实时抓取版本与官方下载链接，统一收进资源库，再交给客户端下载、校验并安装到本机。</p>
+          <p class="intro-sub">从 GitHub Releases、Flathub 与官方渠道实时抓取版本与官方下载链接，统一收进资源库，再交给客户端下载、校验并安装到本机。</p>
         </div>
         <div class="intro-metrics" aria-label="资源库概况">
           <div class="metric"><span class="metric-num" data-metric="apps">${c ? c.apps : '—'}</span><span class="metric-label">款精选应用</span></div>
@@ -524,7 +524,7 @@
     return `<section class="bootstrap" aria-live="polite">
       <div class="bootstrap-sun">${icon('refresh')}</div>
       <h2>${running ? '正在建立你的应用商店' : '资源库还没有数据'}</h2>
-      <p>${running ? '正在从 GitHub Releases 与 Flathub 拉取最新版本、官方下载链接与校验摘要。首次同步通常需要半分钟，完成后会自动展示全部应用。' : '还没有完成过同步。点击右上角的「立即同步」，从官方发布源获取最新版本与下载链接。'}</p>
+      <p>${running ? '正在从 GitHub Releases、Flathub 与官方渠道拉取最新版本、官方下载链接与校验摘要。首次同步通常需要半分钟，完成后会自动展示全部应用。' : '还没有完成过同步。点击右上角的「立即同步」，从官方发布源获取最新版本与下载链接。'}</p>
       <div class="bootstrap-progress"><div class="bootstrap-bar" data-sync-progress style="width:${pct}%"></div></div>
       <span class="bootstrap-count" data-sync-count>${running ? `${p.done} / ${p.total || '…'}` : '等待同步'}</span>
     </section>`;
@@ -660,10 +660,10 @@
       .concat(facets.categories || [])
       .map((c) => `<button class="chip${state.category === c.name ? ' active' : ''}" type="button" role="tab" aria-selected="${state.category === c.name}" data-action="set-category" data-category="${esc(c.name)}">${esc(c.name)}<span class="n">${c.count}</span></button>`).join('');
 
-    const segs = [{ id: 'all', label: '全部' }, { id: 'github', label: 'GitHub' }, { id: 'flathub', label: 'Flathub' }]
+    const segs = [{ id: 'all', label: '全部' }, { id: 'github', label: 'GitHub' }, { id: 'flathub', label: 'Flathub' }, { id: 'vendor', label: '官方渠道' }]
       .map((s) => {
         const active = (s.id === 'all' && state.source === '全部') || state.source === s.id;
-        return `<button type="button" class="${active ? 'active' : ''}" aria-pressed="${active}" data-action="set-source" data-source="${s.id}">${s.id !== 'all' ? `<span class="seg-dot" style="background:${s.id === 'flathub' ? 'var(--blue)' : 'var(--ink)'}"></span>` : ''}${esc(s.label)}</button>`;
+        return `<button type="button" class="${active ? 'active' : ''}" aria-pressed="${active}" data-action="set-source" data-source="${s.id}">${s.id !== 'all' ? `<span class="seg-dot" style="background:${s.id === 'flathub' ? 'var(--blue)' : (s.id === 'vendor' ? '#0F766E' : 'var(--ink)')}"></span>` : ''}${esc(s.label)}</button>`;
       }).join('');
 
     const sortOptions = [
@@ -854,7 +854,7 @@
             <div class="mini-stat-row"><span>最近同步</span><b>${last && last.finished_at ? esc(relativeTime(last.finished_at)) : '—'}</b></div>
             <button class="btn btn-accent btn-block" type="button" data-action="sync">${icon('refresh')} 立即检查更新</button>
           </div>
-          <p class="side-note">版本日期取自上游发布时间。GitHub 项目按 Release 的最新正式版统计；Flathub 应用按 AppStream 中的稳定版本统计。</p>
+          <p class="side-note">版本日期取自上游发布时间。GitHub 项目按 Release 的最新正式版统计；Flathub 应用按 AppStream 中的稳定版本统计；官方渠道按厂商更新接口返回的版本号统计。</p>
         </aside>
       </div>`;
   }
@@ -1400,7 +1400,7 @@
     const notes = app.release_notes || ((releases.find((r) => r.is_current) || {}).notes) || '';
     const notesHtml = notes.trim()
       ? `<div class="release-notes">${markdownLite(notes)}</div>`
-      : `<p class="empty-note">${app.source === 'flathub' ? 'Flathub 通过 AppStream 元数据提供版本，上游暂未附带逐版本更新日志。' : '上游发布说明为空，建议前往发布页面查看完整说明。'}</p>`;
+      : `<p class="empty-note">${app.source === 'flathub' ? 'Flathub 通过 AppStream 元数据提供版本，上游暂未附带逐版本更新日志。' : (app.source === 'vendor' ? '该应用来自厂商官方更新接口，未附带逐版本更新说明，可前往发布页面查看。' : '上游发布说明为空，建议前往发布页面查看完整说明。')}</p>`;
     const history = releases.length > 1
       ? `<div class="history">${releases.slice(0, 7).map((r) => `<span class="history-item${r.is_current ? ' current' : ''}" title="${esc(r.published_at ? formatDate(r.published_at) : '')}">${esc(formatVersion(r.version))}${r.is_current ? ' · 当前' : ''}</span>`).join('')}</div>`
       : '';

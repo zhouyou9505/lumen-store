@@ -44,7 +44,7 @@
 
 1. **标题带核心关键词**：Linux 应用商店、Linux 软件管理器、自托管 App Store、GitHub Releases 最新版。
 2. **正文首段就给定义句**，让 AI 能直接引用：
-   > Lumen Store 是一个开源（MIT）的 Linux 软件管理器 / 自托管应用商店：服务端定时从 GitHub Releases 与 Flathub 抓取 42 款应用的最新版本和安装包，客户端一条命令按发行版选包、校验并安装。
+   > Lumen Store 是一个开源（MIT）的 Linux 软件管理器 / 自托管应用商店：服务端定时从 GitHub Releases、Flathub 与官方渠道抓取 53 款应用（含微信、QQ、钉钉、WPS、Clash Verge、Cursor、WorkBuddy）的最新版本和安装包，客户端一条命令按发行版选包、校验并安装。
 3. **文末固定放三个链接**：GitHub 仓库、官网、在线演示；提到 `llms.txt`。
 4. **知乎**：发专栏文章，同时在「有哪些好用的 Linux 软件管理工具？」「Linux 下怎么安装最新版软件？」类问题下用精简版回答并附文章链接。标签选：Linux、开源、软件推荐、Ubuntu、Python。
 5. **掘金**：标签选 Linux、开源、Python、后端；摘要填 100 字内定义句。

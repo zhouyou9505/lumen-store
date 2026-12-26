@@ -141,14 +141,14 @@ def main() -> int:
         check("GET /api/health 返回 200 ok", status == 200 and health.get("status") == "ok", str(health)[:200])
         status, data, _ = jget(base, "/api/status")
         counts = data.get("counts") or {}
-        check("GET /api/status 统计应用与资源", status == 200 and counts.get("apps") == 43 and counts.get("catalog_apps") == 42
+        check("GET /api/status 统计应用与资源", status == 200 and counts.get("apps") == 54 and counts.get("catalog_apps") == 53
               and counts.get("resources") == 2, json.dumps(counts, ensure_ascii=False)[:300])
         check("状态包含校验覆盖率与同步状态", counts.get("sha256_verified") == 1 and counts.get("signed_verified") == 1
               and counts.get("verified") == 2 and "sync" in data, json.dumps(counts, ensure_ascii=False)[:300])
 
         print("\n② 应用与详情接口")
         status, data, _ = jget(base, "/api/apps?limit=100&sort=name")
-        check("GET /api/apps 返回目录与夹具应用", status == 200 and data.get("total") == 43 and len(data.get("items") or []) == 43,
+        check("GET /api/apps 返回目录与夹具应用", status == 200 and data.get("total") == 54 and len(data.get("items") or []) == 54,
               f"total={data.get('total')} items={len(data.get('items') or [])}")
         check("应用列表带 facets 分类与来源", bool((data.get("facets") or {}).get("categories")) and bool((data.get("facets") or {}).get("sources")))
         status, data, _ = jget(base, "/api/apps?q=fixture")

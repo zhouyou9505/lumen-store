@@ -115,6 +115,9 @@ _EXCLUDE_HINTS = (
     "jetpack", "cuda", "source", "symbols", "debug", "-cli-", "sdk", "checksum",
     "sha256sums", "sbom", "spdx", "ppc64", "loong64", "riscv64", "s390x", "-reh-",
     "no-web", "desktop-files", "-unsigned", "sciter", "-suse",
+    # Tauri / Electron auto-update bundles (e.g. Clash.Verge_2.6.0_x64.app.tar.gz) are
+    # not user-facing installers; the deb/rpm packages carry the same build.
+    "app.tar.gz",
 )
 _ARCHIVE_SUFFIXES = (".tar.gz", ".tgz", ".tar.xz", ".txz", ".tar.zst", ".tar.bz2", ".tbz2", ".tar")
 _PKG_SUFFIXES = (".pkg.tar.zst", ".pkg.tar.xz", ".pkg.tar.gz")
@@ -336,3 +339,142 @@ def fetch_flathub(app: dict[str, Any], timeout: float) -> dict[str, Any]:
         "icon_url": icon_url,
         "publisher": publisher,
     }
+
+
+# ────────────────────────────── vendor (official download channels) ──────────────────────────────
+# Some popular apps are not published on GitHub Releases or Flathub. Their vendors
+# expose a small JSON endpoint that returns the latest version and installer URLs;
+# we normalise those responses exactly like the other sources so the rest of the
+# pipeline (web UI, CLI, resource manager) treats them uniformly.
+CURSOR_API = "https://www.cursor.com/api/download?platform={platform}&releaseTrack=stable"
+WORKBUDDY_API = "https://www.codebuddy.cn/v2/update?platform={platform}"
+CURSOR_PLATFORMS = (("linux-x64", "amd64"), ("linux-arm64", "arm64"))
+WORKBUDDY_PLATFORMS = (
+    ("workbuddy-linux-x64-deb", "deb", "amd64"),
+    ("workbuddy-linux-arm64-deb", "deb", "arm64"),
+    ("workbuddy-linux-x64-rpm", "rpm", "amd64"),
+    ("workbuddy-linux-arm64-rpm", "rpm", "arm64"),
+)
+
+
+def _json_get(url: str, timeout: float) -> Any:
+    status, body, _headers = _request(url, timeout=timeout)
+    if status != 200:
+        raise UpstreamError(f"上游返回 HTTP {status}")
+    try:
+        return json.loads(body.decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        raise UpstreamError("上游返回了无法解析的数据") from exc
+
+
+def _url_basename(url: str) -> str:
+    name = urllib.parse.unquote(urllib.parse.urlparse(url).path.rsplit("/", 1)[-1])
+    return name[:240]
+
+
+def _vendor_asset(name: str, kind: str, arch: str, url: str, sha: str | None) -> dict[str, Any]:
+    return {
+        "name": name,
+        "kind": kind,
+        "arch": arch,
+        "url": url,
+        "size": 0,
+        "sha256": sha,
+        "checksum_source": "sha256" if sha else "none",
+        "download_count": 0,
+    }
+
+
+def fetch_cursor(timeout: float) -> dict[str, Any]:
+    assets: list[dict[str, Any]] = []
+    version = ""
+    seen: set[str] = set()
+    for platform, arch in CURSOR_PLATFORMS:
+        try:
+            data = _json_get(CURSOR_API.format(platform=platform), timeout=timeout)
+        except UpstreamError:
+            if assets:
+                continue  # one architecture is enough to publish; keep what worked
+            raise
+        if not isinstance(data, dict):
+            continue
+        version = version or normalize_version(data.get("version"))
+        for key, kind in (("downloadUrl", "appimage"), ("debUrl", "deb"), ("rpmUrl", "rpm")):
+            url = str(data.get(key) or "").strip()
+            if not url.startswith(("https://", "http://")) or url in seen:
+                continue
+            seen.add(url)
+            assets.append(_vendor_asset(_url_basename(url), kind, arch, url, None))
+    if not assets:
+        raise UpstreamError("Cursor 未返回可用的 Linux 安装包")
+    assets.sort(key=lambda a: (KIND_ORDER.get(a["kind"], 99), a["arch"] != "amd64", a["name"].lower()))
+    if not version:
+        raise UpstreamError("Cursor 未返回版本号")
+    return {
+        "not_modified": False,
+        "etag": None,
+        "rate": None,
+        "version": version,
+        "tag": version,
+        "release_name": f"Cursor {version}",
+        "release_url": "https://www.cursor.com/changelog",
+        "published_at": None,
+        "notes": "Cursor 最新稳定版。安装包地址由 Cursor 官方下载接口（www.cursor.com/api/download）实时返回，覆盖 AppImage / deb / rpm 与 x64 / arm64。",
+        "assets": assets,
+        "installs_total": 0,
+        "icon_url": None,
+    }
+
+
+def fetch_workbuddy(timeout: float) -> dict[str, Any]:
+    assets: list[dict[str, Any]] = []
+    versions: list[str] = []
+    published: str | None = None
+    for platform, kind, arch in WORKBUDDY_PLATFORMS:
+        try:
+            data = _json_get(WORKBUDDY_API.format(platform=platform), timeout=timeout)
+        except UpstreamError:
+            if assets:
+                continue
+            raise
+        if not isinstance(data, dict) or not data.get("url"):
+            continue
+        url = str(data["url"]).strip()
+        if not url.startswith(("https://", "http://")):
+            continue
+        version = normalize_version(data.get("version") or data.get("productVersion") or "")
+        if version and version not in versions:
+            versions.append(version)
+        sha = str(data.get("sha256hash") or "").strip().lower()
+        if not re.fullmatch(r"[0-9a-f]{64}", sha):
+            sha = None
+        assets.append(_vendor_asset(_url_basename(url), kind, arch, url, sha))
+        if published is None and data.get("timestamp"):
+            published = to_iso(data.get("timestamp"))
+    if not assets:
+        raise UpstreamError("WorkBuddy 未返回可用的 Linux 安装包")
+    assets.sort(key=lambda a: (KIND_ORDER.get(a["kind"], 99), a["arch"] != "amd64", a["name"].lower()))
+    version = versions[0] if versions else "latest"
+    return {
+        "not_modified": False,
+        "etag": None,
+        "rate": None,
+        "version": version,
+        "tag": version,
+        "release_name": f"WorkBuddy {version}",
+        "release_url": "https://www.codebuddy.cn/downloads/",
+        "published_at": published,
+        "notes": "WorkBuddy 桌面端 Linux 版。版本号、安装包地址与 SHA-256 由 WorkBuddy 官方更新接口（www.codebuddy.cn/v2/update）实时返回，提供 deb 与 rpm、x64 与 arm64。",
+        "assets": assets,
+        "installs_total": 0,
+        "icon_url": None,
+    }
+
+
+def fetch_vendor(app: dict[str, Any], timeout: float) -> dict[str, Any]:
+    ref = app.get("source_ref") or ""
+    if ref == "cursor":
+        return fetch_cursor(timeout)
+    if ref == "workbuddy":
+        return fetch_workbuddy(timeout)
+    raise UpstreamError(f"未知的官方渠道：{ref}")

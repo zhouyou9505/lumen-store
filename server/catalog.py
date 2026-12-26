@@ -17,6 +17,7 @@ from typing import Any
 
 GITHUB = "github"
 FLATHUB = "flathub"
+VENDOR = "vendor"
 
 SIMPLE_ICONS = "https://cdn.simpleicons.org/{slug}/{color}"
 
@@ -28,6 +29,11 @@ def _gh(**item: Any) -> dict[str, Any]:
 
 def _fh(**item: Any) -> dict[str, Any]:
     item["source"] = FLATHUB
+    return item
+
+
+def _vd(**item: Any) -> dict[str, Any]:
+    item["source"] = VENDOR
     return item
 
 
@@ -144,6 +150,15 @@ CATALOG: list[dict[str, Any]] = [
         homepage="https://ollama.com", icon_url=SIMPLE_ICONS.format(slug="ollama", color="111111"),
         summary="一条命令在本地运行大语言模型",
         description="Ollama 把模型权重下载、量化推理与 API 服务打包成简单的命令行体验。内置 Llama、Gemma、Qwen 等模型库，可完全离线运行，也可通过兼容 OpenAI 的接口接入自己的应用。",
+    ),
+
+    _gh(
+        slug="clash-verge-rev", name="Clash Verge Rev", category="网络工具", featured=0, accent="#FF6B6B",
+        source_ref="clash-verge-rev/clash-verge-rev", publisher="Clash Verge Rev", license="GPL-3.0",
+        homepage="https://github.com/clash-verge-rev/clash-verge-rev",
+        icon_url="https://avatars.githubusercontent.com/clash-verge-rev",
+        summary="基于 Tauri 的现代 Clash 桌面客户端",
+        description="Clash Verge Rev 是 Clash Verge 的社区维护分支，使用 Tauri 构建，提供 deb 与 rpm 安装包。内置 Mihomo 核心，支持订阅导入、规则与全局模式切换、TUN 模式与 WebDAV 配置备份，界面清爽、资源占用低。",
     ),
 
     # ─────────────────────────────── Flathub ───────────────────────────────
@@ -329,6 +344,81 @@ CATALOG: list[dict[str, Any]] = [
         summary="管理 Flatpak 应用、仓库与残留数据",
         description="Warehouse 可以查看 Flatpak 应用详情、固定或回退版本、管理远程仓库，并清理卸载后残留的用户数据。对经常使用 Flatpak 的用户来说，是轻量而顺手的控制台。",
     ),
+
+    # ─────────────────────────── 中文应用（Flathub） ───────────────────────────
+    _fh(
+        slug="wechat", name="微信", category="社交通讯", featured=0, accent="#07C160",
+        source_ref="com.tencent.WeChat", publisher="腾讯", license="专有软件（免费使用）",
+        homepage="https://weixin.qq.com",
+        summary="Linux 原生微信，聊天、文件与小程序都在桌面端",
+        description="微信 Linux 版由腾讯官方推出，支持单聊群聊、文件收发、图片视频、小程序与公众号阅读。界面与手机端一致，在 Linux 桌面上也能保持顺畅沟通。",
+    ),
+    _fh(
+        slug="qq", name="QQ", category="社交通讯", featured=0, accent="#12B7F5",
+        source_ref="com.qq.QQ", publisher="腾讯", license="专有软件（免费使用）",
+        homepage="https://im.qq.com",
+        summary="Linux 原生 QQ，聊天、频道与文件传输",
+        description="腾讯 QQ Linux 版基于 NT 架构打造，支持消息同步、群聊、频道、文件传输、截图与深色模式。登录与聊天记录与 Windows / macOS 端无缝衔接。",
+    ),
+    _fh(
+        slug="dingtalk", name="钉钉", category="社交通讯", featured=0, accent="#1677FF",
+        source_ref="com.dingtalk.DingTalk", publisher="阿里巴巴", license="专有软件（免费使用）",
+        homepage="https://www.dingtalk.com",
+        summary="企业协同与办公沟通平台",
+        description="钉钉把即时通讯、音视频会议、日程、待办、文档与审批整合在同一个客户端里，支持组织通讯录与消息已读回执。适合企业办公与远程协作。",
+    ),
+    _fh(
+        slug="wps-office", name="WPS Office", category="办公效率", featured=0, accent="#E64340",
+        source_ref="com.wps.Office", publisher="金山办公", license="专有软件（免费增值）",
+        homepage="https://www.wps.cn",
+        summary="兼容微软格式的国产办公套件",
+        description="WPS Office 提供文字、表格、演示与 PDF 处理能力，深度兼容 docx、xlsx、pptx 格式。界面贴近中文办公习惯，支持云文档协作与丰富的模板资源。",
+    ),
+    _fh(
+        slug="wemeet", name="腾讯会议", category="办公效率", featured=0, accent="#006EFF",
+        source_ref="com.tencent.wemeet", publisher="腾讯", license="专有软件（免费增值）",
+        homepage="https://meeting.tencent.com",
+        summary="腾讯会议 Linux 客户端",
+        description="腾讯会议 Linux 版提供高清视频会议、屏幕共享、会议录制与虚拟背景，支持一键入会与日历日程。远程办公与在线教学都能稳定使用。",
+    ),
+    _fh(
+        slug="baidu-netdisk", name="百度网盘", category="网络工具", featured=0, accent="#2932E1",
+        source_ref="com.baidu.NetDisk", publisher="百度", license="专有软件（免费使用）",
+        homepage="https://pan.baidu.com",
+        summary="百度网盘的 Linux 桌面客户端",
+        description="百度网盘 Linux 版支持文件上传下载、断点续传、文件夹同步与在线预览，可直接访问云端文件，并与手机、网页端保持同步。",
+    ),
+    _fh(
+        slug="netease-cloud-music", name="网易云音乐", category="影音娱乐", featured=0, accent="#C20C0C",
+        source_ref="com.netease.CloudMusic", publisher="网易", license="专有软件（免费增值）",
+        homepage="https://music.163.com",
+        summary="网易云音乐 Linux 桌面版",
+        description="网易云音乐 Linux 客户端支持在线播放、歌单管理、每日推荐与桌面歌词，延续经典的深色红色主题，在 Linux 上也能享受熟悉的音乐体验。",
+    ),
+    _fh(
+        slug="xunlei", name="迅雷", category="网络工具", featured=0, accent="#1E90FF",
+        source_ref="com.xunlei.Thunder", publisher="迅雷", license="专有软件（免费增值）",
+        homepage="https://www.xunlei.com",
+        summary="支持高速下载与云盘的下载工具",
+        description="迅雷 Linux 版提供多线程加速下载、BT / 磁力链与云盘文件下载，支持断点续传与批量任务管理，是 Linux 桌面上的下载利器。",
+    ),
+
+    # ─────────────────────────── 官方渠道（厂商接口） ───────────────────────────
+    _vd(
+        slug="cursor", name="Cursor", category="开发工具", featured=0, accent="#111111",
+        source_ref="cursor", publisher="Anysphere", license="专有软件（免费增值）",
+        homepage="https://www.cursor.com", icon_url=SIMPLE_ICONS.format(slug="cursor", color="000000"),
+        summary="内置 AI 助手的现代代码编辑器",
+        description="Cursor 基于 VS Code 打造，把 AI 补全、对话式改代码、多文件重构与 Agent 模式融入日常开发。支持扩展生态、远程开发与团队协作，是当下流行的 AI 原生 IDE。",
+    ),
+    _vd(
+        slug="workbuddy", name="WorkBuddy", category="AI 工具", featured=0, accent="#0052D9",
+        source_ref="workbuddy", publisher="腾讯", license="专有软件（免费增值）",
+        homepage="https://www.codebuddy.cn/",
+        icon_url="https://download.codebuddy.cn/web/website/9ee213f674223c30040a970d9a17b84d88fb20df/assets/logo.svg",
+        summary="腾讯出品的桌面 AI 智能体与办公助手",
+        description="WorkBuddy 是腾讯推出的桌面 AI 智能体：用自然语言对话即可完成任务，能读写本地文件、运行代码、调用专家与技能，并内置自动化与资料库。Linux 版提供 deb 与 rpm 安装包。",
+    ),
 ]
 
 CATALOG_BY_SLUG: dict[str, dict[str, Any]] = {item["slug"]: item for item in CATALOG}
@@ -336,4 +426,5 @@ CATALOG_BY_SLUG: dict[str, dict[str, Any]] = {item["slug"]: item for item in CAT
 SOURCES: dict[str, dict[str, str]] = {
     GITHUB: {"id": GITHUB, "name": "GitHub Releases", "label": "GitHub Releases", "color": "#1B1F1A"},
     FLATHUB: {"id": FLATHUB, "name": "Flathub", "label": "Flathub", "color": "#2C6BF2"},
+    VENDOR: {"id": VENDOR, "name": "官方渠道", "label": "官方渠道", "color": "#0F766E"},
 }

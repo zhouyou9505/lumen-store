@@ -18,7 +18,7 @@ Installing software on Linux is fragmented. Distro repos lag behind upstream. Pr
 
 ## What you get
 
-- **Explore**: 42 curated Linux desktop apps, search, categories.
+- **Explore**: 53 curated Linux desktop apps (including WeChat, QQ, DingTalk, WPS Office, Tencent Meeting, NetEase Cloud Music, Clash Verge Rev, Cursor and WorkBuddy), search, categories.
 - **Recent updates**: upstream releases in order, with release notes.
 - **Resource manager**: every asset, filterable by format (`deb` / `rpm` / `pkg.tar.zst` / Flatpak / AppImage / archive), architecture, source and checksum availability.
 - **Sync & install activity**: every sync run (ok / failed / rate-limited) and client-reported installs.

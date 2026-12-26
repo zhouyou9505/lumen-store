@@ -1,6 +1,6 @@
 # Lumen Store
 
-> Lumen Store 是一个开源的 Linux 软件管理工具（MIT 许可）：自托管服务端定时从 GitHub Releases 与 Flathub 抓取最新版本和官方下载链接写入资源库，提供 App Store 风格的网页管理端与 REST API；单文件命令行客户端 `lumen` 自动选包、HTTP 断点续传下载、SHA-256 校验，并通过 apt / dnf / pacman / flatpak 或用户级方式（AppImage、tar 归档）安装到本机 Linux，同时把安装结果回传服务端。
+> Lumen Store 是一个开源的 Linux 软件管理工具（MIT 许可）：自托管服务端定时从 GitHub Releases、Flathub 与厂商官方更新接口抓取最新版本和官方下载链接写入资源库，提供 App Store 风格的网页管理端与 REST API；单文件命令行客户端 `lumen` 自动选包、HTTP 断点续传下载、SHA-256 校验，并通过 apt / dnf / pacman / flatpak 或用户级方式（AppImage、tar 归档）安装到本机 Linux，同时把安装结果回传服务端。
 
 官网：<https://zhouyou9505.github.io/lumen-store/>（中文）· <https://zhouyou9505.github.io/lumen-store/en/>（English）
 源码：<https://github.com/zhouyou9505/lumen-store>
@@ -11,12 +11,12 @@
 ## 一句话定位
 
 - 类型：Linux 软件管理器 / 应用商店 / 下载资源管理器 / 自托管软件目录
-- 关键词：Linux 软件管理、Linux 应用商店、自动更新、GitHub Releases、Flathub、AppImage、DEB、RPM、Flatpak、pkg、SHA-256、断点续传、自托管、开源
+- 关键词：Linux 软件管理、Linux 应用商店、自动更新、GitHub Releases、Flathub、官方渠道、AppImage、DEB、RPM、Flatpak、pkg、SHA-256、断点续传、自托管、开源、Linux 微信、Linux QQ、钉钉、WPS、Clash Verge、Cursor、WorkBuddy、Telegram
 - 技术栈：Python 3.10+ 标准库（`http.server` + `sqlite3`）、原生 HTML/CSS/JavaScript；零第三方依赖
 - 许可：MIT
 - 作者：zhouyou9505（<https://github.com/zhouyou9505>）
 - 当前版本：v1.0.0（2026-12-25 首次发布）
-- 内置目录：42 款精选应用（16 款来自 GitHub Releases，26 款来自 Flathub），约 98 个当前版本安装资源，校验覆盖率 100%
+- 内置目录：53 款精选应用（17 款来自 GitHub Releases，34 款来自 Flathub，2 款来自厂商官方更新接口 Cursor / WorkBuddy），约 122 个当前版本安装资源，校验覆盖率约 95%（116 / 122；Cursor 官方接口未提供摘要）
 
 ## 它解决什么问题
 
@@ -26,7 +26,8 @@
 
 ## 核心功能
 
-- **实时同步**：默认每 30 分钟抓取 GitHub Releases API（ETag 条件请求）与 Flathub AppStream / Stats API；记录版本历史、发布时间、发布说明、变更与错误。
+- **实时同步**：默认每 30 分钟抓取 GitHub Releases API（ETag 条件请求）、Flathub AppStream / Stats API，以及 Cursor（www.cursor.com/api/download）与 WorkBuddy（www.codebuddy.cn/v2/update）的官方 JSON 更新接口；记录版本历史、发布时间、发布说明、变更与错误。
+- **中文应用开箱即用**：微信、QQ、钉钉、WPS Office、腾讯会议、百度网盘、网易云音乐、迅雷（来自 Flathub）；Telegram 桌面版同样在列；另有 Clash Verge Rev、Cursor、WorkBuddy。
 - **网页管理端**：探索（精选轮播、分类/来源筛选、卡片目录）、最近更新（首次收录 vs 版本更新）、资源管理器（统计、按格式/架构/来源/分类筛选、排序、分页、复制下载直链）、同步与安装动态、应用详情抽屉、安装引导弹窗；桌面与移动端自适应。
 - **REST API**：`/api/status`、`/api/apps`、`/api/apps/{slug}`、`/api/resources`、`/api/updates`、`/api/activity`、`/api/icon/{slug}`、`POST /api/sync`、`POST /api/install-events`、`/install.sh`、`/client/lumen.py`。
 - **自动选包**：先按 CPU 架构过滤（amd64 / arm64 / armhf），再按发行版家族偏好（Debian 系 `deb → flatpak → appimage → archive`；Fedora/RHEL 系 `rpm → flatpak → appimage → archive`；Arch 系 `pkg → flatpak → appimage → archive`）与文件名评分选择；支持 `--format`、`--arch`、`--resource` 覆盖，`--dry-run` 预览理由。
@@ -71,7 +72,7 @@ lumen sync --wait
 
 ## 项目结构
 
-- `server/`：`main.py` 入口、`config.py` 配置、`catalog.py` 42 款应用目录、`sources.py` 上游抓取与归一化、`database.py` SQLite、`sync.py` 同步调度与图标缓存、`api.py` REST API + 静态资源 + `install.sh`
+- `server/`：`main.py` 入口、`config.py` 配置、`catalog.py` 53 款应用目录、`sources.py` 上游抓取与归一化、`database.py` SQLite、`sync.py` 同步调度与图标缓存、`api.py` REST API + 静态资源 + `install.sh`
 - `web/`：网页管理端（原生 HTML/CSS/JS 单页应用）
 - `client/lumen.py`：单文件 Linux 客户端
 - `tests/`：`server_checks.py`（37 项）、`client_e2e.py`（55 项）、`ui_e2e.mjs`（45 项）

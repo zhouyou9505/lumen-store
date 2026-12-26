@@ -3,7 +3,7 @@
 > 发布平台：知乎专栏 / 回答「有哪些好用的 Linux 软件管理工具？」/ 掘金 / CSDN / 博客园 / SegmentFault / V2EX 均可复用本文。
 > 标题备选：
 > - 不用再加 PPA 了：Lumen Store，把 Linux 软件的「最新版」自动聚合到一个应用商店里
-> - 开源了一个自托管的 Linux 应用商店：42 款应用、98 个安装包、一条命令装到本机
+> - 开源了一个自托管的 Linux 应用商店：53 款应用、122 个安装包，微信 / QQ / 钉钉 / WPS 都在里面
 > - Linux 软件管理太碎了？我用 Python 写了一个「实时追踪上游」的 App Store
 
 ---
@@ -12,7 +12,8 @@
 
 **Lumen Store** 是一个开源（MIT）的 Linux 软件管理器 / 自托管应用商店：
 
-- 服务端定时（默认 30 分钟）从 **GitHub Releases** 和 **Flathub（AppStream API）** 抓取应用的最新版本、Release Notes 和安装包地址，写进 SQLite 资源库；
+- 服务端定时（默认 30 分钟）从 **GitHub Releases**、**Flathub（AppStream API）** 和 **厂商官方更新接口**（Cursor、WorkBuddy）抓取应用的最新版本、Release Notes 和安装包地址，写进 SQLite 资源库；
+- 内置 53 款应用：**微信、QQ、钉钉、WPS Office、腾讯会议、百度网盘、网易云音乐、迅雷、Telegram、Clash Verge Rev、Cursor、WorkBuddy** 等中文与常用软件都在目录里，装完即用；
 - 网页管理端是 App Store 风格：应用探索、最近更新、资源管理器（按格式 / 架构 / 来源 / 校验方式筛选）、同步与安装动态、应用详情抽屉；
 - Linux 客户端是一个单文件 Python 3 CLI（`lumen`），按你的发行版和 CPU 架构自动挑最合适的包 → 断点续传下载 → SHA-256 校验 → 调用 `apt-get` / `dnf` / `pacman` / `flatpak` 或用户级安装（AppImage、tar 归档）→ 把安装结果回报到服务端。
 
@@ -42,7 +43,7 @@
 
 网页管理端（暗色 / 浅色都支持，响应式，手机也能看）：
 
-- **探索 / App Store**：42 款精选 Linux 应用的卡片墙，搜索、分类、按更新排序；
+- **探索 / App Store**：53 款精选 Linux 应用的卡片墙，搜索、分类、按更新排序；
 - **最近更新**：按上游发布顺序列出最新版本，点进去直接看 Release Notes；
 - **资源管理器**：所有它抓到的安装包都在这里，可以按 `deb / rpm / pkg.tar.zst / Flatpak / AppImage / 归档`、架构（amd64 / arm64 / x86）、来源（GitHub / Flathub）、是否有校验值来筛选，分页浏览，一键复制下载链接；
 - **同步与安装动态**：每次同步的结果（成功 / 失败 / 限流）、客户端上报的安装事件；
@@ -126,7 +127,7 @@ lumen doctor                    # 检查环境
 A：deb / rpm / pkg 用 `sudo apt-get install ./xxx.deb` 这类方式安装，需要 sudo；AppImage 和归档默认装到 `~/.local`，不需要 root。
 
 **Q：为什么我搜不到某个应用？**
-A：客户端 `lumen list` 只显示资源库里有的。目前内置 42 款应用、约 100 个资源，可以在 `server/catalog.py` 里加一行仓库名自行扩展。
+A：客户端 `lumen list` 只显示资源库里有的。目前内置 53 款应用、约 120 个资源，可以在 `server/catalog.py` 里加一行仓库名自行扩展。
 
 **Q：同步显示失败？**
 A：大概率是 GitHub API 匿名限流（每小时 60 次）。配 `GITHUB_TOKEN` 即可，网页端「同步动态」里能看到具体原因。

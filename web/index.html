@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Lumen · Linux 应用商店</title>
-  <meta name="description" content="Lumen Store —— 实时同步 GitHub Releases 与 Flathub 的 Linux 应用商店与下载资源管理器。">
+  <meta name="description" content="Lumen Store —— 实时同步 GitHub Releases、Flathub 与官方渠道的 Linux 应用商店与下载资源管理器。">
   <meta name="theme-color" content="#F3F1EA">
   <link rel="icon" href="/favicon.svg" type="image/svg+xml">
   <link rel="preload" href="/fonts/manrope-latin.woff2" as="font" type="font/woff2" crossorigin>
@@ -87,6 +87,9 @@
         </button>
         <button class="source-link" type="button" data-action="filter-source" data-source="flathub" title="只看 Flathub 应用">
           <span class="src-logo src-flathub">F</span><span class="src-name">Flathub</span><span class="src-count" data-src-count="flathub">—</span>
+        </button>
+        <button class="source-link" type="button" data-action="filter-source" data-source="vendor" title="只看官方渠道应用（Cursor、WorkBuddy）">
+          <span class="src-logo src-vendor">官</span><span class="src-name">官方渠道</span><span class="src-count" data-src-count="vendor">—</span>
         </button>
         <div class="source-live"><span class="dot-live" id="side-source-dot"></span><span id="side-sync-text">正在连接服务…</span></div>
       </div>

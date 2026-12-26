@@ -136,6 +136,7 @@ img { max-width: 100%; }
 .src-logo { width: 20px; height: 20px; border-radius: 6px; display: inline-flex; align-items: center; justify-content: center; font-family: var(--font-display); font-size: 10px; font-weight: 700; color: #fff; flex: none; }
 .src-github { background: var(--ink); }
 .src-flathub { background: var(--blue); }
+.src-vendor { background: #0F766E; }
 .src-name { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 .src-count { margin-left: auto; font-family: var(--font-display); font-size: 11px; font-weight: 600; color: var(--muted); }
 .source-live { display: flex; align-items: center; gap: 8px; margin: 10px 10px 0; font-size: 11.5px; color: var(--muted); }
