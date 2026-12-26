@@ -92,6 +92,7 @@ lumen sync --wait
 - [官网（中文）](https://zhouyou9505.github.io/lumen-store/)
 - [Official site (English)](https://zhouyou9505.github.io/lumen-store/en/)
 - [GitHub 仓库](https://github.com/zhouyou9505/lumen-store)
+- [GitHub Discussions（问答与反馈）](https://github.com/zhouyou9505/lumen-store/discussions)
 - [完整文档 README](https://github.com/zhouyou9505/lumen-store#readme)
 - [在线演示](https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R)
 - [llms-full.txt（全文语料）](https://zhouyou9505.github.io/lumen-store/llms-full.txt)
