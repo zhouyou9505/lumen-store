@@ -45,6 +45,8 @@
       <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4"/></symbol>
       <symbol id="i-rocket" viewBox="0 0 24 24"><path d="M5 15c-1 2-1 4-1 4s2 0 4-1"/><path d="M9 15l-3-3c2-5 6-8 12-8 0 6-3 10-8 12z"/><circle cx="14.5" cy="9.5" r="1.5"/><path d="M7 12H4l2-4h3"/></symbol>
       <symbol id="i-code" viewBox="0 0 24 24"><path d="m8 7-5 5 5 5"/><path d="m16 7 5 5-5 5"/><path d="m13.5 5-3 14"/></symbol>
+      <symbol id="i-wish" viewBox="0 0 24 24"><path d="M12 3.5l2.3 5.4 5.8.5-4.4 3.8 1.3 5.7L12 15.8 7 18.9l1.3-5.7L3.9 9.4l5.8-.5z"/></symbol>
+      <symbol id="i-inbox" viewBox="0 0 24 24"><path d="M4 13h4l1.5 3h5L16 13h4"/><path d="M5.5 5h13L21 13v5a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-5z"/></symbol>
     </defs>
   </svg>
 
@@ -70,6 +72,10 @@
           <svg class="ico"><use href="#i-sparkles"/></svg><span class="nav-text">最近更新</span>
           <span class="nav-badge" id="nav-updates-count" hidden>0</span>
         </a>
+        <a class="nav-item" href="#/wishes" data-nav="wishes">
+          <svg class="ico"><use href="#i-wish"/></svg><span class="nav-text">许愿池</span>
+          <span class="nav-badge" id="nav-wishes-count" hidden>0</span>
+        </a>
         <p class="nav-label">管理</p>
         <a class="nav-item" href="#/resources" data-nav="resources">
           <svg class="ico"><use href="#i-layers"/></svg><span class="nav-text">资源管理器</span>
@@ -90,6 +96,9 @@
         </button>
         <button class="source-link" type="button" data-action="filter-source" data-source="vendor" title="只看官方渠道应用（Cursor、WorkBuddy）">
           <span class="src-logo src-vendor">官</span><span class="src-name">官方渠道</span><span class="src-count" data-src-count="vendor">—</span>
+        </button>
+        <button class="source-link" type="button" data-action="filter-source" data-source="direct" title="只看许愿导入的直链安装包">
+          <span class="src-logo src-direct">链</span><span class="src-name">直链导入</span><span class="src-count" data-src-count="direct">—</span>
         </button>
         <div class="source-live"><span class="dot-live" id="side-source-dot"></span><span id="side-sync-text">正在连接服务…</span></div>
       </div>

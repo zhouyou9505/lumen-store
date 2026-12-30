@@ -103,6 +103,13 @@ async function pressEscape() {
 
 async function main() {
   console.log(`\nLumen UI E2E — ${BASE_URL}\n`);
+  // 目录会随许愿池导入而增长：期望数量从服务端实时读取，而不是写死。
+  const liveStatus = await (await fetch(`${BASE_URL}/api/status`)).json();
+  const EXPECT_APPS = Number(liveStatus?.counts?.apps) || 53;
+  const devFacet = await (await fetch(`${BASE_URL}/api/apps?limit=100&category=${encodeURIComponent('开发工具')}`)).json();
+  const EXPECT_DEV = Number(devFacet?.total) || 0;
+  const EXPECT_DEV_GH = (devFacet?.items || []).filter((a) => a.source === 'github').length;
+  console.log(`期望应用数 ${EXPECT_APPS}（开发工具 ${EXPECT_DEV}，其中 GitHub ${EXPECT_DEV_GH}）`);
   const version = await waitFor(async () => {
     const res = await fetch(`http://127.0.0.1:${DEBUG_PORT}/json/version`).catch(() => null);
     return res && res.ok ? res.json() : null;
@@ -159,7 +166,7 @@ async function main() {
   })()`);
   check('探索页标题正确', explore.title.includes('Lumen'), explore.title);
   check('Hero 展示精选应用', !!explore.heroTitle && !!explore.heroSummary, `${explore.heroTitle} / ${explore.heroSummary}`);
-  check('应用卡片数量为 53', explore.cards === 53, `cards=${explore.cards}`);
+  check(`应用卡片数量为 ${EXPECT_APPS}`, explore.cards === EXPECT_APPS, `cards=${explore.cards}`);
   check('分类筛选 chips 渲染', explore.chips >= 10, `chips=${explore.chips}`);
   check('探索页无横向溢出', !explore.overflow);
   check('探索页无破图', explore.brokenImages.length === 0, explore.brokenImages.join(', '));
@@ -169,17 +176,17 @@ async function main() {
 
   // filter by category chip (开发工具)
   await evalJs(`[...document.querySelectorAll('.chip')].find(c => c.dataset.category === '开发工具')?.click()`);
-  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === 7);
+  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === EXPECT_DEV);
   const devCount = await evalJs(`document.querySelectorAll('.app-card').length`);
-  check('分类筛选：开发工具 7 款', devCount === 7, `cards=${devCount}`);
+  check(`分类筛选：开发工具 ${EXPECT_DEV} 款`, devCount === EXPECT_DEV, `cards=${devCount}`);
   // source toggle within explore
   await evalJs(`[...document.querySelectorAll('.seg button')].find(b => b.dataset.source === 'github')?.click()`);
   await waitFor(async () => (await evalJs(`document.querySelector('.result-line')?.textContent || ''`)).includes('GitHub Releases'));
   const devGithub = await evalJs(`document.querySelectorAll('.app-card').length`);
-  check('分类 + 来源组合筛选生效（开发工具 × GitHub = 6）', devGithub === 6, `cards=${devGithub}`);
+  check(`分类 + 来源组合筛选生效（开发工具 × GitHub = ${EXPECT_DEV_GH}）`, devGithub === EXPECT_DEV_GH, `cards=${devGithub}`);
   // clear filters
   await evalJs(`document.querySelector('[data-action="clear-filters"]')?.click()`);
-  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === 53);
+  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === EXPECT_APPS);
 
   // search input
   await evalJs(`(() => { const i = document.querySelector('#global-search'); i.value = 'firefox'; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
@@ -187,7 +194,7 @@ async function main() {
   const searchHit = await evalJs(`document.querySelector('.app-card h3')?.textContent`);
   check('全局搜索 firefox 命中 1 个应用', searchHit === 'Firefox', String(searchHit));
   await evalJs(`(() => { const i = document.querySelector('#global-search'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
-  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === 53);
+  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === EXPECT_APPS);
 
   // hero next
   const heroBefore = await evalJs(`document.querySelector('.hero-title')?.textContent`);
@@ -321,7 +328,42 @@ async function main() {
   check('从更新列表可打开应用详情', true);
   await pressEscape();
 
-  // ── 5. Activity
+  // ── 5. Wishes (许愿池)
+  await goto('#/wishes', '.wish-form');
+  await delay(300);
+  const wishes = await evalJs(`(() => ({
+    title: document.querySelector('.page-title')?.textContent,
+    hasForm: !!document.querySelector('#wish-form #wish-query') && !!document.querySelector('#wish-form #wish-url'),
+    hasSubmit: !!document.querySelector('#wish-submit'),
+    cards: document.querySelectorAll('.wish-card').length,
+    stats: document.querySelectorAll('.wish-stat').length,
+    navActive: document.querySelector('.nav-item.active')?.dataset.nav,
+    overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+    hasHint: (document.querySelector('.wish-form-hint')?.textContent || '').includes('lumen wish'),
+  }))()`);
+  check('许愿池页标题与侧边栏高亮正确', wishes.title === '许愿池' && wishes.navActive === 'wishes', `${wishes.title}/${wishes.navActive}`);
+  check('许愿表单包含软件名与链接输入框', wishes.hasForm && wishes.hasSubmit && wishes.hasHint, JSON.stringify(wishes));
+  check('许愿统计卡片渲染 4 项', wishes.stats === 4, `stats=${wishes.stats}`);
+  check('许愿池页无横向溢出', !wishes.overflow);
+  // 通过表单提交一条“平台已收录”的许愿（本地匹配，无需外网）
+  await evalJs(`(() => { const i = document.querySelector('#wish-query'); i.value = '微信'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#wish-form').requestSubmit(); return true; })()`);
+  await waitFor(async () => (await evalJs(`(document.querySelector('.wish-card h3')?.textContent || '') === '微信' && (document.querySelector('#wish-query')?.value || '') === ''`)), 8000);
+  const wishCard = await evalJs(`(() => {
+    const card = document.querySelector('.wish-card');
+    return {
+      query: card?.querySelector('h3')?.textContent || '',
+      inputCleared: (document.querySelector('#wish-query')?.value || '') === '',
+      cards: document.querySelectorAll('.wish-card').length,
+    };
+  })()`);
+  check('表单提交后许愿出现在列表顶部且输入框清空', wishCard.query === '微信' && wishCard.inputCleared, JSON.stringify(wishCard));
+  await waitFor(async () => (await evalJs(`document.querySelector('.wish-card .wish-status')?.textContent || ''`)) === '平台已收录', 8000);
+  const wishDone = await evalJs(`(() => { const card = document.querySelector('.wish-card'); return { html: card?.innerHTML || '', status: card?.querySelector('.wish-status')?.textContent || '' }; })()`);
+  check('本地已收录软件直接返回收录结果与安装命令', wishDone.status === '平台已收录' && wishDone.html.includes('lumen install wechat'), wishDone.status);
+  await shot('wishes.png');
+  await shot('wishes-full.png', { full: true });
+
+  // ── 6. Activity
   await goto('#/activity', '.sync-item');
   const activity = await evalJs(`(() => ({
     runs: document.querySelectorAll('.sync-item').length,
@@ -347,8 +389,15 @@ async function main() {
   }))()`);
   check('移动端探索页无横向溢出', mobileExplore.scrollWidth <= mobileExplore.innerWidth + 1, `scrollWidth=${mobileExplore.scrollWidth}`);
   check('移动端底部导航为 fixed', mobileExplore.bottomNav === 'fixed', mobileExplore.bottomNav);
-  check('移动端卡片完整渲染', mobileExplore.cards === 53, `cards=${mobileExplore.cards}`);
+  check('移动端卡片完整渲染', mobileExplore.cards === EXPECT_APPS, `cards=${mobileExplore.cards}`);
   await shot('mobile-explore.png');
+
+  await evalJs(`location.hash = '#/wishes'`);
+  await waitFor(async () => await evalJs(`!!document.querySelector('.wish-form')`), 7000);
+  await delay(300);
+  const mobileWishes = await evalJs(`({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth })`);
+  check('移动端许愿池无横向溢出', mobileWishes.scrollWidth <= mobileWishes.innerWidth + 1, `scrollWidth=${mobileWishes.scrollWidth}`);
+  await shot('mobile-wishes.png');
 
   await evalJs(`location.hash = '#/resources'`);
   await waitFor(async () => await evalJs(`document.querySelectorAll('.res-table tbody tr').length === 12`), 7000);

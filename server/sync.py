@@ -260,7 +260,30 @@ class SyncManager:
         if app["source"] == "vendor":
             payload = sources.fetch_vendor(app, timeout=self.config.http_timeout)
             return {"payload": payload, "rate": None}
+        if app["source"] == "direct":
+            payload = sources.fetch_direct(app, timeout=self.config.http_timeout)
+            return {"payload": payload, "rate": None}
         raise sources.UpstreamError(f"未知软件源：{app['source']}")
+
+    def sync_slug(self, slug: str) -> dict[str, Any]:
+        """立即抓取并落库单个应用（许愿导入后立刻拿到版本与下载资源）。"""
+        conn = self.db.connect()
+        try:
+            row = conn.execute("SELECT * FROM apps WHERE slug = ?", (slug,)).fetchone()
+        finally:
+            conn.close()
+        if row is None:
+            raise KeyError(slug)
+        app = dict(row)
+        result = self._fetch_one(app)
+        if result.get("rate"):
+            self._remember_rate(result["rate"])
+        payload = result["payload"]
+        outcome = self.db.apply_release(slug, payload)
+        icon_url = payload.get("icon_url")
+        if icon_url:
+            self.cache_icon(slug, icon_url)
+        return outcome
 
     # ───────────────────────────── icon cache ─────────────────────────────
     def icon_path(self, slug: str) -> Path | None:

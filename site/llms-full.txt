@@ -134,6 +134,12 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 - GET /api/icon/{slug}：应用图标（缓存，缺失时回退为品牌色 monogram SVG）
 - POST /api/sync：立即触发同步（新任务 202，运行中 200；可被 LUMEN_ADMIN_TOKEN 保护）
 - POST /api/install-events：客户端上报安装事件（201）
+- GET /api/wishes：许愿列表与统计（status、limit；返回 items、total、stats）
+- GET /api/wishes/{id}：单条许愿详情（状态、说明、候选列表、resolved_slug）
+- POST /api/wishes：提交许愿（202；字段 query 必填，url/note/client_id 可选）；服务端先查本地目录，再搜索 Flathub 与 GitHub 公开接口，高置信度且带 Linux 安装包的项目自动导入 apps 表并立即同步
+- POST /api/wishes/{id}/resolve：确认候选（candidate_index）或按链接导入（url：GitHub 仓库 / Flathub 页面 / 安装包直链）
+- POST /api/wishes/{id}/retry：重新搜索；POST /api/wishes/{id}/dismiss：忽略
+- 许愿记录持久化在 SQLite 的 wishes 表；导入的应用分类为「网友许愿」，直链导入来源为 direct（不自动跟踪版本）；lumen wish <关键词> 可在客户端完成同样流程
 - GET /install.sh：客户端一键安装脚本（内嵌当前访问地址）
 - GET /client/lumen.py：单文件客户端下载
 - GET / 与静态路径：网页管理端

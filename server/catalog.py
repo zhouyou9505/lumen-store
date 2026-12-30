@@ -18,6 +18,8 @@ from typing import Any
 GITHUB = "github"
 FLATHUB = "flathub"
 VENDOR = "vendor"
+# 网友许愿导入的安装包直链（无法从 GitHub Releases / Flathub 跟踪更新时使用）
+DIRECT = "direct"
 
 SIMPLE_ICONS = "https://cdn.simpleicons.org/{slug}/{color}"
 
@@ -427,4 +429,5 @@ SOURCES: dict[str, dict[str, str]] = {
     GITHUB: {"id": GITHUB, "name": "GitHub Releases", "label": "GitHub Releases", "color": "#1B1F1A"},
     FLATHUB: {"id": FLATHUB, "name": "Flathub", "label": "Flathub", "color": "#2C6BF2"},
     VENDOR: {"id": VENDOR, "name": "官方渠道", "label": "官方渠道", "color": "#0F766E"},
+    DIRECT: {"id": DIRECT, "name": "直链导入", "label": "直链导入", "color": "#B45309"},
 }

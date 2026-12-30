@@ -78,6 +78,8 @@ def main() -> int:
     env = os.environ.copy()
     env["LUMEN_ADMIN_TOKEN"] = ADMIN_TOKEN
     env["LUMEN_SYNC_ON_START"] = "0"
+    # 许愿池测试不访问外网：关闭全网搜索，只验证记录、本地命中、直链导入与候选确认流程。
+    env["LUMEN_WISH_SEARCH"] = "0"
     env.pop("GITHUB_TOKEN", None)
     log = log_path.open("w")
     proc = subprocess.Popen(
@@ -227,7 +229,86 @@ def main() -> int:
                                headers={"X-Admin-Token": "wrong"})
         check("错误管理令牌返回 401", status == 401, str(data)[:200])
 
-        print("\n⑦ 静态资源、图标与客户端分发")
+        print("\n⑦ 许愿池")
+        def wait_wish(wish_id: int, timeout: float = 12.0) -> dict:
+            deadline = time.time() + timeout
+            wish: dict = {}
+            while time.time() < deadline:
+                w_status, w_data, _ = jget(base, f"/api/wishes/{wish_id}")
+                wish = w_data.get("wish") or {}
+                if w_status == 200 and wish.get("status") not in ("pending", "searching", None):
+                    return wish
+                time.sleep(0.15)
+            return wish
+
+        status, data, _ = jget(base, "/api/wishes", method="POST", body={"query": "微信"})
+        check("POST /api/wishes 创建许愿返回 202", status == 202 and data.get("created") is True
+              and data.get("wish", {}).get("status") in ("pending", "searching"), str(data)[:200])
+        wish_id = int((data.get("wish") or {}).get("id") or 0)
+        wish = wait_wish(wish_id)
+        check("本地目录已收录的软件直接命中", wish.get("status") == "exists" and wish.get("resolved_slug") == "wechat",
+              str(wish)[:250])
+        check("处理完成后带中文状态与结果说明", wish.get("status_label") == "平台已收录" and "lumen install wechat" in (wish.get("message") or ""),
+              str(wish.get("message")))
+
+        status, data, _ = jget(base, "/api/wishes", method="POST", body={"query": "  "})
+        check("空许愿内容返回 400", status == 400, str(data)[:160])
+        status, data, _ = jget(base, "/api/wishes", method="POST", body={"query": "BadLink", "url": "javascript:alert(1)"})
+        check("非法链接返回 400", status == 400, str(data)[:160])
+
+        status, data, _ = jget(base, "/api/wishes", method="POST",
+                               body={"query": "DemoTool", "url": "https://example.com/demo_1.0_amd64.deb"})
+        wish = wait_wish(int((data.get("wish") or {}).get("id") or 0))
+        check("直链安装包许愿自动导入并同步", wish.get("status") == "imported" and wish.get("resolved_slug") == "demo-1-0",
+              str(wish)[:260])
+        status, data, _ = jget(base, "/api/apps/demo-1-0")
+        app = data.get("app") or {}
+        res = data.get("resources") or []
+        check("导入的应用带版本、来源与下载资源", status == 200 and app.get("name") == "DemoTool" and app.get("source") == "direct"
+              and app.get("version") == "1.0" and app.get("source_name") == "直链导入" and len(res) == 1
+              and res[0].get("kind") == "deb" and res[0].get("arch") == "amd64", str(data)[:300])
+
+        status, data, _ = jget(base, "/api/wishes", method="POST", body={"query": "离线未收录软件"})
+        nf_id = int((data.get("wish") or {}).get("id") or 0)
+        wish = wait_wish(nf_id)
+        check("关闭全网搜索时未找到给出明确状态", wish.get("status") == "not_found" and "补充" in (wish.get("message") or ""),
+              str(wish)[:220])
+        status, data, _ = jget(base, f"/api/wishes/{nf_id}/resolve", method="POST",
+                               body={"url": "https://example.com/another_2.0_x86_64.AppImage"})
+        check("POST /api/wishes/{id}/resolve 接受补充链接", status == 200 and data.get("ok") is True, str(data)[:200])
+        wish = wait_wish(nf_id)
+        check("确认后导入 AppImage 直链", wish.get("status") == "imported" and wish.get("resolved_slug") == "another-2-0",
+              str(wish)[:260])
+        status, data, _ = jget(base, "/api/apps/another-2-0")
+        res = data.get("resources") or []
+        check("AppImage 直链资源格式与架构识别正确", status == 200 and len(res) == 1
+              and res[0].get("kind") == "appimage" and res[0].get("arch") == "amd64", str(res)[:220])
+
+        status, data, _ = jget(base, "/api/wishes", method="POST", body={"query": "随手一许"})
+        dis_id = int((data.get("wish") or {}).get("id") or 0)
+        wait_wish(dis_id)
+        status, data, _ = jget(base, f"/api/wishes/{dis_id}/dismiss", method="POST", body={})
+        check("POST /api/wishes/{id}/dismiss 可忽略许愿", status == 200 and data.get("wish", {}).get("status") == "dismissed",
+              str(data)[:200])
+
+        status, data, _ = jget(base, "/api/wishes")
+        stats = data.get("stats") or {}
+        check("GET /api/wishes 返回记录列表与统计", status == 200 and len(data.get("items") or []) == 4
+              and stats.get("total") == 4 and stats.get("imported") == 2 and stats.get("exists") == 1
+              and stats.get("dismissed") == 1, str(stats))
+        status, data, _ = jget(base, "/api/wishes?status=imported")
+        check("许愿列表按状态筛选", status == 200 and len(data.get("items") or []) == 2
+              and all(w.get("status") == "imported" for w in data.get("items") or []), str(data.get("total")))
+        status, data, _ = jget(base, "/api/wishes/99999")
+        check("不存在的许愿返回 404", status == 404 and "未找到" in data.get("error", {}).get("message", ""), str(data)[:160])
+        status, data, _ = jget(base, "/api/status")
+        check("状态接口汇总许愿数量", (data.get("wishes") or {}).get("total") == 4 and (data.get("wishes") or {}).get("imported") == 2,
+              str(data.get("wishes")))
+        status, data, _ = jget(base, "/api/apps?q=DemoTool")
+        check("导入的应用可被应用搜索命中", status == 200 and data.get("total") == 1
+              and data["items"][0]["slug"] == "demo-1-0", str(data.get("total")))
+
+        print("\n⑧ 静态资源、图标与客户端分发")
         status, headers, raw = request(base, "/")
         body = raw.decode("utf-8", "replace")
         check("GET / 返回管理端页面", status == 200 and "Lumen" in body and "/app.js" in body, f"status={status} len={len(raw)}")

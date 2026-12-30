@@ -21,7 +21,8 @@ from .catalog import CATALOG, SOURCES
 from .config import Config
 from .database import Database
 from .sync import SyncManager
-from .util import now_iso, to_iso, utcnow
+from .util import clean_text, now_iso, to_iso, utcnow
+from .wishes import WishManager
 
 KIND_ORDER = ("deb", "rpm", "pkg", "appimage", "flatpak", "archive", "other")
 CATEGORY_ORDER = list(dict.fromkeys(item["category"] for item in CATALOG))
@@ -35,6 +36,7 @@ class AppContext:
     config: Config
     db: Database
     sync: SyncManager
+    wishes: WishManager
 
 
 # ───────────────────────────── query helpers ─────────────────────────────
@@ -256,6 +258,7 @@ class Api:
             "sync": self.ctx.sync.state(),
             "last_sync": _run_to_dict(last_run) if last_run else None,
             "sources": list(sources.values()),
+            "wishes": self.ctx.db.wish_stats(),
             "install_bootstrap": "curl -fsSL <server>/install.sh | bash",
         }
 
@@ -514,7 +517,7 @@ class Api:
         if required and (admin_token or "").strip() != required:
             raise ApiError(401, "unauthorized", "需要有效的管理令牌才能触发同步")
         trigger = str(payload.get("trigger") or "manual")[:24]
-        if trigger not in ("manual", "schedule", "startup"):
+        if trigger not in ("manual", "schedule", "startup", "wish"):
             trigger = "manual"
         started = self.ctx.sync.trigger(trigger)
         self.ctx.sync.state()  # noqa: B018 - ensure state thread-safe snapshot
@@ -547,6 +550,77 @@ class Api:
         payload["status"] = status
         event = self.ctx.db.record_install_event(payload)
         return 201, {"ok": True, "event": event}
+
+    # ── wishes (许愿池) ──
+    def wishes_list(self, qs: dict[str, list[str]]) -> dict[str, Any]:
+        status = _first(qs, "status")[:20]
+        limit = _int_param(qs, "limit", 50, 1, 200)
+        if status and status not in ("pending", "searching", "exists", "imported", "candidates",
+                                     "not_found", "failed", "dismissed"):
+            status = ""
+        return {
+            "items": self.ctx.wishes.list(status=status, limit=limit),
+            "total": self.ctx.db.wish_stats()["total"],
+            "stats": self.ctx.db.wish_stats(),
+        }
+
+    def wish_detail(self, wish_id: int) -> dict[str, Any]:
+        try:
+            return {"wish": self.ctx.wishes.get(wish_id)}
+        except KeyError:
+            raise ApiError(404, "wish_not_found", "未找到该许愿记录") from None
+
+    def wish_create(self, payload: dict[str, Any], client_ip: str = "") -> tuple[int, dict[str, Any]]:
+        if not isinstance(payload, dict):
+            raise ApiError(400, "bad_request", "请求体必须是 JSON 对象")
+        for key in ("query", "url", "note", "client_id"):
+            value = payload.get(key)
+            if value is not None and not isinstance(value, str):
+                raise ApiError(400, "bad_request", f"字段 {key} 必须是字符串")
+        query = clean_text(payload.get("query"), 80) or ""
+        url = clean_text(payload.get("url"), 500) or ""
+        note = clean_text(payload.get("note"), 300) or ""
+        client_id = clean_text(payload.get("client_id"), 80) or ""
+        if len(query) < 1:
+            raise ApiError(400, "bad_request", "请填写想要的软件名称或描述")
+        if url and not (url.startswith(("http://", "https://"))
+                        or re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", url)
+                        or re.fullmatch(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+", url)):
+            raise ApiError(400, "bad_request", "链接格式不正确：请填写 GitHub 仓库、Flathub 应用页或安装包直链")
+        key = client_id or client_ip or "anonymous"
+        if not self.ctx.wishes.allow_submit(key):
+            raise ApiError(429, "too_many_wishes", "许愿太频繁了，请稍等几分钟再试")
+        wish, created = self.ctx.wishes.submit(query, url=url, note=note, client_id=client_id)
+        if not created:
+            return 200, {"ok": True, "created": False, "wish": wish,
+                         "message": "已经有一条相同的许愿正在处理，直接返回结果"}
+        return 202, {"ok": True, "created": True, "wish": wish,
+                     "message": "许愿已收到，正在本地目录、Flathub 与 GitHub 搜索匹配项目"}
+
+    def wish_resolve(self, wish_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+        if not isinstance(payload, dict):
+            raise ApiError(400, "bad_request", "请求体必须是 JSON 对象")
+        for key in ("url", "source", "ref"):
+            value = payload.get(key)
+            if value is not None and not isinstance(value, str):
+                raise ApiError(400, "bad_request", f"字段 {key} 必须是字符串")
+        if payload.get("candidate_index") is not None and not isinstance(payload.get("candidate_index"), int):
+            raise ApiError(400, "bad_request", "candidate_index 必须是整数")
+        try:
+            wish = self.ctx.wishes.resolve(wish_id, payload)
+        except KeyError:
+            raise ApiError(404, "wish_not_found", "未找到该许愿记录") from None
+        return {"ok": True, "wish": wish, "message": "正在导入并同步最新资源"}
+
+    def wish_action(self, wish_id: int, action: str) -> dict[str, Any]:
+        try:
+            if action == "retry":
+                wish = self.ctx.wishes.retry(wish_id)
+            else:
+                wish = self.ctx.wishes.dismiss(wish_id)
+        except KeyError:
+            raise ApiError(404, "wish_not_found", "未找到该许愿记录") from None
+        return {"ok": True, "wish": wish}
 
 
 # ───────────────────────────── HTTP layer ─────────────────────────────
@@ -686,6 +760,13 @@ class LumenHandler(BaseHTTPRequestHandler):
             if path == "/api/activity":
                 self._json(200, self.api.activity(qs), head=head)
                 return
+            if path == "/api/wishes":
+                self._json(200, self.api.wishes_list(qs), head=head)
+                return
+            m = re.fullmatch(r"/api/wishes/(\d{1,9})", path)
+            if m:
+                self._json(200, self.api.wish_detail(int(m.group(1))), head=head)
+                return
             m = re.fullmatch(r"/api/icon/([a-z0-9][a-z0-9-]{0,63})", path)
             if m:
                 self._serve_icon(m.group(1), head=head)
@@ -713,6 +794,13 @@ class LumenHandler(BaseHTTPRequestHandler):
                 self._json(500, {"error": {"code": "internal_error", "message": "服务器内部错误"}})
             except Exception:  # noqa: BLE001
                 pass
+
+    def _client_ip(self) -> str:
+        fwd = self.headers.get("X-Forwarded-For") or ""
+        first = fwd.split(",")[0].strip()
+        if first:
+            return first[:64]
+        return str(self.client_address[0]) if self.client_address else "unknown"
 
     def _serve_icon(self, slug: str, *, head: bool = False) -> None:
         with self.api.ctx.db.tx() as conn:
@@ -771,6 +859,20 @@ class LumenHandler(BaseHTTPRequestHandler):
                 payload = self._read_json(16 * 1024)
                 status, data = self.api.record_install(payload)
                 self._json(status, data)
+                return
+            if path == "/api/wishes":
+                payload = self._read_json(16 * 1024)
+                status, data = self.api.wish_create(payload, client_ip=self._client_ip())
+                self._json(status, data)
+                return
+            m = re.fullmatch(r"/api/wishes/(\d{1,9})/(resolve|retry|dismiss)", path)
+            if m:
+                wish_id, action = int(m.group(1)), m.group(2)
+                payload = self._read_json(8 * 1024) if action == "resolve" else {}
+                if action == "resolve":
+                    self._json(200, self.api.wish_resolve(wish_id, payload))
+                else:
+                    self._json(200, self.api.wish_action(wish_id, action))
                 return
             raise ApiError(404, "not_found", "接口不存在")
         except ApiError as exc:

@@ -39,6 +39,7 @@
   - Flatpak → `flatpak install --user --noninteractive --from <flatpakref>`
   - AppImage → 复制到 `~/.local/bin/<slug>.AppImage` 并生成桌面入口
   - tar 归档（tar.gz / tar.xz / tar.zst）→ 解压到 `~/.local/opt/lumen/<slug>`，自动识别主程序（参考包内 `.desktop` 的 `Exec`、ELF/`#!`、目录层级与名称评分），软链到 `~/.local/bin`，生成桌面入口；覆盖升级失败时保留旧版本
+- **许愿池**：目录里没有的软件可在网页或终端 `lumen wish <关键词>` 许愿（可附 GitHub / Flathub / 安装包直链）；服务端先查本地目录，再搜索 Flathub 与 GitHub 公开接口，高置信度且带 Linux 安装包的项目自动导入资源库并立即同步，候选不确定时由用户确认；记录持久化在 SQLite `wishes` 表，导入的应用随定时同步持续更新。
 - **安装回传**：成功或失败均 `POST /api/install-events`（应用、版本、资源、格式、状态、原因、`client_id`、`client_os`），可在管理端「同步与安装动态」查看；`LUMEN_NO_REPORT=1` 可关闭。
 
 ## 快速开始
@@ -62,6 +63,8 @@ lumen search browser
 lumen install obsidian --dry-run
 lumen install obsidian
 lumen sync --wait
+lumen wish Zotero               # 许愿：全网搜索并自动收录目录里没有的软件
+lumen wish --list               # 查看许愿记录与状态
 ```
 
 常用客户端参数：`--format {deb,rpm,pkg,appimage,flatpak,archive}`、`--arch {amd64,arm64,armhf}`、`--resource ID`、`--dry-run`、`--yes`、`--server URL`。
@@ -72,7 +75,7 @@ lumen sync --wait
 
 ## 项目结构
 
-- `server/`：`main.py` 入口、`config.py` 配置、`catalog.py` 53 款应用目录、`sources.py` 上游抓取与归一化、`database.py` SQLite、`sync.py` 同步调度与图标缓存、`api.py` REST API + 静态资源 + `install.sh`
+- `server/`：`main.py` 入口、`config.py` 配置、`catalog.py` 53 款应用目录、`sources.py` 上游抓取与归一化、`database.py` SQLite、`sync.py` 同步调度与图标缓存、`wishes.py` 许愿池（本地匹配、全网搜索、自动导入）、`api.py` REST API + 静态资源 + `install.sh`
 - `web/`：网页管理端（原生 HTML/CSS/JS 单页应用）
 - `client/lumen.py`：单文件 Linux 客户端
 - `tests/`：`server_checks.py`（37 项）、`client_e2e.py`（55 项）、`ui_e2e.mjs`（45 项）

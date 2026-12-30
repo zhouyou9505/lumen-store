@@ -1,6 +1,7 @@
 """SQLite persistence layer for Lumen Store."""
 from __future__ import annotations
 
+import json
 import sqlite3
 from contextlib import contextmanager
 from pathlib import Path
@@ -109,6 +110,21 @@ CREATE TABLE IF NOT EXISTS install_events (
     created_at TEXT NOT NULL
 );
 CREATE INDEX IF NOT EXISTS idx_events_created ON install_events(created_at);
+
+CREATE TABLE IF NOT EXISTS wishes (
+    id INTEGER PRIMARY KEY AUTOINCREMENT,
+    query TEXT NOT NULL,
+    url TEXT NOT NULL DEFAULT '',
+    note TEXT NOT NULL DEFAULT '',
+    client_id TEXT NOT NULL DEFAULT '',
+    status TEXT NOT NULL DEFAULT 'pending',
+    message TEXT NOT NULL DEFAULT '',
+    candidates TEXT NOT NULL DEFAULT '[]',
+    resolved_slug TEXT,
+    created_at TEXT NOT NULL,
+    updated_at TEXT NOT NULL
+);
+CREATE INDEX IF NOT EXISTS idx_wishes_status ON wishes(status, created_at);
 """
 
 
@@ -351,6 +367,131 @@ class Database:
         finally:
             conn.close()
         return row["finished_at"] if row else None
+
+    def import_app(self, item: dict[str, Any]) -> bool:
+        """Insert a wish-imported app into the live catalogue.
+
+        Returns False when the slug already exists (nothing is overwritten).
+        """
+        now = now_iso()
+        with self.tx() as conn:
+            exists = conn.execute("SELECT 1 FROM apps WHERE slug = ?", (item["slug"],)).fetchone()
+            if exists:
+                return False
+            conn.execute(
+                """
+                INSERT INTO apps (slug, name, summary, description, homepage, icon_url, category,
+                                  source, source_ref, publisher, license, accent, featured,
+                                  created_at, updated_at)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, 0, ?, ?)
+                """,
+                (
+                    item["slug"], item["name"], item.get("summary", ""), item.get("description", ""),
+                    item.get("homepage", ""), item.get("icon_url"), item.get("category", "网友许愿"),
+                    item["source"], item["source_ref"], item.get("publisher", ""),
+                    item.get("license", ""), item.get("accent", "#3D5AFE"), now, now,
+                ),
+            )
+            return True
+
+    # ───────────────────────────── wishes ─────────────────────────────
+    _WISH_FIELDS = ("status", "message", "candidates", "resolved_slug", "url", "note")
+
+    def create_wish(self, query: str, url: str = "", note: str = "", client_id: str = "") -> dict[str, Any]:
+        now = now_iso()
+        with self.tx() as conn:
+            cur = conn.execute(
+                "INSERT INTO wishes (query, url, note, client_id, status, created_at, updated_at) "
+                "VALUES (?, ?, ?, ?, 'pending', ?, ?)",
+                (query, url, note, client_id, now, now),
+            )
+            wish_id = int(cur.lastrowid)
+        wish = self.get_wish(wish_id)
+        assert wish is not None
+        return wish
+
+    def get_wish(self, wish_id: int) -> dict[str, Any] | None:
+        conn = self.connect()
+        try:
+            row = conn.execute(
+                "SELECT w.*, a.name AS resolved_name FROM wishes w "
+                "LEFT JOIN apps a ON a.slug = w.resolved_slug WHERE w.id = ?",
+                (int(wish_id),),
+            ).fetchone()
+        finally:
+            conn.close()
+        return dict(row) if row else None
+
+    def list_wishes(self, status: str = "", limit: int = 50) -> list[dict[str, Any]]:
+        conn = self.connect()
+        try:
+            if status:
+                rows = conn.execute(
+                    "SELECT w.*, a.name AS resolved_name FROM wishes w "
+                    "LEFT JOIN apps a ON a.slug = w.resolved_slug "
+                    "WHERE w.status = ? ORDER BY w.id DESC LIMIT ?",
+                    (status, int(limit)),
+                ).fetchall()
+            else:
+                rows = conn.execute(
+                    "SELECT w.*, a.name AS resolved_name FROM wishes w "
+                    "LEFT JOIN apps a ON a.slug = w.resolved_slug "
+                    "ORDER BY w.id DESC LIMIT ?",
+                    (int(limit),),
+                ).fetchall()
+        finally:
+            conn.close()
+        return [dict(r) for r in rows]
+
+    def find_open_wish(self, query: str) -> dict[str, Any] | None:
+        conn = self.connect()
+        try:
+            row = conn.execute(
+                "SELECT w.*, a.name AS resolved_name FROM wishes w "
+                "LEFT JOIN apps a ON a.slug = w.resolved_slug "
+                "WHERE lower(w.query) = lower(?) AND w.status IN ('pending', 'searching', 'candidates') "
+                "ORDER BY w.id DESC LIMIT 1",
+                (query,),
+            ).fetchone()
+        finally:
+            conn.close()
+        return dict(row) if row else None
+
+    def update_wish(self, wish_id: int, **fields: Any) -> dict[str, Any] | None:
+        updates: list[str] = []
+        params: list[Any] = []
+        for key, value in fields.items():
+            if key not in self._WISH_FIELDS:
+                continue
+            if key == "candidates" and not isinstance(value, str):
+                value = json.dumps(value, ensure_ascii=False)
+            updates.append(f"{key} = ?")
+            params.append(value)
+        if not updates:
+            return self.get_wish(wish_id)
+        updates.append("updated_at = ?")
+        params.extend([now_iso(), int(wish_id)])
+        with self.tx() as conn:
+            conn.execute(f"UPDATE wishes SET {', '.join(updates)} WHERE id = ?", params)
+        return self.get_wish(wish_id)
+
+    def wish_stats(self) -> dict[str, int]:
+        conn = self.connect()
+        try:
+            rows = conn.execute("SELECT status, COUNT(*) AS n FROM wishes GROUP BY status").fetchall()
+        finally:
+            conn.close()
+        counts = {r["status"]: int(r["n"]) for r in rows}
+        return {
+            "total": sum(counts.values()),
+            "open": counts.get("pending", 0) + counts.get("searching", 0) + counts.get("candidates", 0),
+            "imported": counts.get("imported", 0),
+            "exists": counts.get("exists", 0),
+            "not_found": counts.get("not_found", 0),
+            "failed": counts.get("failed", 0),
+            "dismissed": counts.get("dismissed", 0),
+            "candidates": counts.get("candidates", 0),
+        }
 
     # ───────────────────────────── install events ─────────────────────────────
     def record_install_event(self, data: dict[str, Any]) -> dict[str, Any]:

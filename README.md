@@ -45,6 +45,7 @@ python3 -m server.main                 # 默认监听 0.0.0.0:8787，数据目�
 | `LUMEN_ADMIN_TOKEN` | 空 | 设置后，`POST /api/sync` 需携带请求头 `X-Admin-Token` |
 | `LUMEN_HTTP_TIMEOUT` | `20` | 向上游抓取的单次超时（秒） |
 | `LUMEN_SYNC_WORKERS` | `6` | 同步时并发抓取数 |
+| `LUMEN_WISH_SEARCH` | 开启 | 许愿池是否调用 Flathub / GitHub 公开搜索接口做全网搜索；设 `0` 时只做本地目录匹配与链接导入（离线 / 测试用） |
 
 示例：
 
@@ -133,6 +134,13 @@ lumen install obsidian --arch arm64          # 强制指定架构：amd64/arm64/
 lumen install obsidian --resource 2          # 安装指定 ID 的资源（lumen show 可查看 ID）
 lumen sync                          # 手动触发服务端立即同步最新版本
 lumen sync --wait                   # 触发并等待同步结束，打印结果摘要
+lumen wish Zotero                   # 许愿：目录里没有的软件，服务端全网搜索后自动收录
+lumen wish 飞书 --url https://flathub.org/apps/com.bytedance.Feishu   # 带参考链接许愿
+lumen wish --list                   # 查看许愿记录与处理状态
+lumen wish --status 3               # 查看某条许愿的结果
+lumen wish --resolve 3 --pick 0     # 确认候选并导入第 0 个候选
+lumen wish --resolve 3 --url https://example.com/foo_1.0_amd64.deb     # 按链接直接导入
+lumen wish --retry 3                # 重新搜索
 ```
 
 通用参数：每个子命令都支持 `--server URL`；`doctor --json` 可输出机器可读诊断。
@@ -201,6 +209,42 @@ lumen sync --wait                   # 触发并等待同步结束，打印结果
 
 官方渠道（`source="vendor"`）用于不在 GitHub Releases / Flathub 上发布的应用：`server/sources.py` 中的 `fetch_vendor` 按 `source_ref` 分派到 `fetch_cursor`（www.cursor.com/api/download）与 `fetch_workbuddy`（www.codebuddy.cn/v2/update），返回与其他来源一致的归一化结构（版本、直链、架构、SHA-256，若接口提供）。
 
+直链导入（`source="direct"`）用于许愿池里由网友直接提供的安装包链接（deb / rpm / AppImage / pkg / 归档包）：`fetch_direct` 只识别文件名里的格式、架构与版本号，保留这一条链接，不自动跟踪新版本。
+
+---
+
+## 许愿池（全网搜索 + 自动收录）
+
+目录里没有的软件，用户可以直接「许愿」。这**不需要额外后端**：许愿记录复用现有的 SQLite（`wishes` 表），搜索与导入由服务端后台线程完成，网页管理端与客户端都走同一套 REST API。
+
+```
+用户许愿（网页 / lumen wish / POST /api/wishes）
+        │  写入 wishes 表，立即返回 202 + 许愿编号
+        ▼
+后台处理（WishManager）
+  1. 带链接的许愿 → 识别 GitHub 仓库 / Flathub 应用 / 安装包直链
+  2. 先查本地目录（名称、slug、常见中文别名，如 微信→wechat）
+  3. 全网搜索：Flathub 搜索接口 + GitHub 仓库搜索（内置常见中文名英文别名）
+     并对 GitHub 候选检查最新 Release 是否带 Linux 安装包
+  4. 评分与决策：
+     · 高置信度（Flathub 命中，或 GitHub 仓库名匹配 + stars≥50 + 有 Linux 包）→ 自动导入
+     · 有候选但不确定 → 存为待确认候选，用户在网页 / CLI 里一键导入
+     · 没找到 → 提示补充链接
+  5. 导入到 apps 表（分类「网友许愿」，来源 github / flathub / direct）并立即同步一次，
+     拿到版本、下载链接与校验信息；之后随常规 30 分钟定时同步持续跟踪更新
+        ▼
+记录状态：pending → searching → imported / exists / candidates / not_found / failed / dismissed
+```
+
+要点：
+
+- **记录持久化**：`wishes` 表保存许愿内容、链接、提交者标识、状态、候选列表（JSON）、结果应用 `resolved_slug`、时间戳；重启不丢失。
+- **不会误收**：自动导入只接受确有 Linux 安装包的稳定项目；GitHub 搜索按仓库名匹配，名称仅部分包含关键词的插件 / 衍生项目只会进入候选，不会自动收录。需要更高置信度时，在许愿时附上官网 / GitHub / Flathub 链接即可跳过猜测。
+- **反滥用**：同一客户端（`client_id` 或 IP）10 分钟内最多提交 8 条许愿；相同内容的未完成许愿不会重复创建。
+- **接口**：`GET /api/wishes`、`GET /api/wishes/{id}`、`POST /api/wishes`（`{"query": "...", "url": "可选", "note": "可选", "client_id": "可选"}`）、`POST /api/wishes/{id}/resolve`（`{"candidate_index": 0}` 或 `{"url": "..."}`）、`POST /api/wishes/{id}/retry`、`POST /api/wishes/{id}/dismiss`。`GET /api/status` 的 `wishes` 字段汇总数量。
+- **网页**：侧边栏「许愿池」可提交许愿、查看处理进度与候选、补充链接导入；探索页与搜索无结果处都有入口。
+- **客户端**：`lumen wish <关键词>` 会提交并轮询直到出结果；已收录/已导入直接打印 `lumen install <slug>`；候选可 `--resolve <ID> --pick <序号>`；`lumen install` 找不到应用时也会提示用 `lumen wish`。
+
 ---
 
 ## REST API
@@ -219,6 +263,12 @@ lumen sync --wait                   # 触发并等待同步结束，打印结果
 | `GET /api/icon/{slug}` | 应用图标（缓存到 `data/icons/`，缺失时返回品牌色字母 monogram SVG） |
 | `POST /api/sync` | 立即触发同步：新任务返回 `202`，已在运行返回 `200`；配置了 `LUMEN_ADMIN_TOKEN` 时需 `X-Admin-Token` |
 | `POST /api/install-events` | 客户端上报安装事件，返回 `201` |
+| `GET /api/wishes` | 许愿列表与统计，参数 `status`、`limit`；返回 `items/total/stats` |
+| `GET /api/wishes/{id}` | 单条许愿详情（状态、说明、候选列表、结果应用） |
+| `POST /api/wishes` | 提交许愿，新建返回 `202`（重复的未完成许愿返回 `200` 并带回原记录）；字段 `query`（必填）、`url`、`note`、`client_id` |
+| `POST /api/wishes/{id}/resolve` | 确认候选或按链接导入：`{"candidate_index": 0}` 或 `{"url": "GitHub / Flathub / 安装包直链"}` |
+| `POST /api/wishes/{id}/retry` | 重新搜索该许愿 |
+| `POST /api/wishes/{id}/dismiss` | 忽略该许愿 |
 | `GET /install.sh` | 输出客户端一键安装脚本（内嵌当前访问地址） |
 | `GET /client/lumen.py` | 下载单文件客户端 |
 | `GET /` 及静态路径 | 网页管理端（`web/index.html`、`web/app.js`、`web/styles.css` 等） |
@@ -239,12 +289,13 @@ curl -s -X POST http://127.0.0.1:8787/api/sync -H 'Content-Type: application/jso
 
 - **探索**：主视觉 + 自动轮播的编辑精选应用（每 8 秒切换，鼠标悬停/聚焦暂停，`prefers-reduced-motion` 下不轮播）、来源/分类组合筛选、排序、卡片网格、首同步进度占位。
 - **最近更新**：按发布时间列出新上架与新版本，标记 `全新` / `更新`，支持「加载更多」与直接打开详情抽屉。
+- **许愿池**：提交目录里没有的软件（可附 GitHub / Flathub / 安装包直链），自动轮询展示搜索与导入进度；命中本地目录或自动导入后直接给出安装命令，多个候选时逐个展示匹配度、来源与 Linux 安装包格式，一键确认导入或按链接导入。
 - **资源管理器**：统计卡片（资源数、总下载体积、SHA-256 / 签名校验覆盖）、关键词搜索（防抖并保留输入焦点）、格式/架构/来源/分类筛选、排序、分页，每行可复制下载地址。
 - **同步与安装动态**：同步引擎状态、下次同步时间、GitHub 配额、同步历史（耗时、成功/失败、变更与逐条错误）、客户端安装事件流。
 - **应用详情抽屉**：简介、版本、官网/仓库、版本说明（轻量 Markdown 渲染）、历史版本、下载资源列表（复制链接 / 直接下载）、安装引导与 API 地址复制。
 - **安装弹窗**：两步引导（`curl -fsSL <当前地址>/install.sh | bash` 与 `lumen install <slug>`），支持一键复制并跳转到该应用的资源列表。
 
-界面截图见 `docs/screens/`：`explore.png`、`updates.png`、`resources.png`、`activity.png`、`drawer.png`、`install-modal.png` 以及对应 `*-full.png` 与移动端 `mobile-*.png`。
+界面截图见 `docs/screens/`：`explore.png`、`wishes.png`、`updates.png`、`resources.png`、`activity.png`、`drawer.png`、`install-modal.png` 以及对应 `*-full.png` 与移动端 `mobile-*.png`。
 
 ---
 
@@ -256,9 +307,10 @@ lumen-store/
 │   ├── main.py             # 入口：python3 -m server.main
 │   ├── config.py           # 配置与环境变量
 │   ├── catalog.py          # 53 款应用的策展目录
-│   ├── sources.py          # GitHub Releases / Flathub / 官方渠道抓取、资源分类与架构归一化
-│   ├── database.py         # SQLite 表结构、原子落库
-│   ├── sync.py             # 同步调度、图标缓存
+│   ├── sources.py          # GitHub Releases / Flathub / 官方渠道 / 直链抓取，全网搜索适配，资源分类与架构归一化
+│   ├── database.py         # SQLite 表结构、原子落库、许愿记录
+│   ├── sync.py             # 同步调度、图标缓存、单应用即时同步
+│   ├── wishes.py           # 许愿池：本地匹配、Flathub/GitHub 搜索评分、自动导入与候选确认
 │   └── api.py              # REST API + 静态资源 + install.sh
 ├── web/                    # 网页管理端（index.html / app.js / styles.css / favicon.svg / fonts/）
 ├── client/
@@ -290,9 +342,9 @@ node tests/ui_e2e.mjs --url http://127.0.0.1:8787 --screens docs/screens
 python3 tests/server_checks.py
 ```
 
-- `client_e2e.py` 覆盖 55 项检查：doctor / show / list / search、dry-run 零副作用、归档与 AppImage 安装、SHA-256 校验失败保护、断点续传（Range 请求与 `.part` 清理）、`lib/` 辅助可执行文件忽略、覆盖升级、损坏升级包不破坏旧版本、错误提示、`install.sh` 一键安装与配置读取、安装事件上报。
-- `server_checks.py` 覆盖 37 项检查：健康与统计、应用列表/搜索/分类/来源筛选、详情与资源排序及校验标注、资源多条件筛选/排序/分页/统计、最近更新与动态、安装事件上报与字段收敛、管理令牌保护、静态页面与 `install.sh` / 客户端分发、monogram 图标回退、路径穿越防护、CORS。
-- `ui_e2e.mjs` 覆盖 45 项检查：探索页轮播/筛选/搜索、抽屉、安装弹窗、Esc 与遮罩关闭、资源页统计/分页/格式筛选/搜索保焦点、最近更新加载更多、动态页、移动端（390×844）无横向溢出、控制台零报错与零失败请求。
+- `client_e2e.py` 覆盖 58 项检查：doctor / show / list / search、`wish` 许愿与列表、未收录安装提示、dry-run 零副作用、归档与 AppImage 安装、SHA-256 校验失败保护、断点续传（Range 请求与 `.part` 清理）、`lib/` 辅助可执行文件忽略、覆盖升级、损坏升级包不破坏旧版本、错误提示、`install.sh` 一键安装与配置读取、安装事件上报。
+- `server_checks.py` 覆盖 54 项检查：健康与统计、应用列表/搜索/分类/来源筛选、详情与资源排序及校验标注、资源多条件筛选/排序/分页/统计、最近更新与动态、安装事件上报与字段收敛、管理令牌保护、许愿创建/本地命中/直链导入/候选确认/忽略/统计与 404、静态页面与 `install.sh` / 客户端分发、monogram 图标回退、路径穿越防护、CORS。
+- `ui_e2e.mjs` 覆盖 52 项检查：探索页轮播/筛选/搜索、抽屉、安装弹窗、Esc 与遮罩关闭、资源页统计/分页/格式筛选/搜索保焦点、最近更新加载更多、许愿池渲染与表单提交（列表顶部、输入清空、收录结果）、动态页、移动端（390×844）无横向溢出、控制台零报错与零失败请求。
 
 ---
 
@@ -305,3 +357,4 @@ python3 tests/server_checks.py
 5. **仅支持 tar 系归档**：`.zip` 资源会提示改用 DEB/RPM/AppImage/tar 归档；`.tar.zst` 需要 `zstd` 命令。
 6. **无卸载命令**：归档/AppImage 可手动删除 `~/.local/opt/lumen/<slug>`、`~/.local/bin/<slug>`（或 `<slug>.AppImage`）与 `~/.local/share/applications/lumen-<slug>.desktop`；deb/rpm/pkg/flatpak 请使用对应包管理器卸载。
 7. **单机单进程**：数据存于本地 SQLite（WAL），不支持多实例共享同一数据目录；管理端触发同步在配置了 `LUMEN_ADMIN_TOKEN` 后需带令牌。
+8. **许愿池的全网搜索范围**：自动搜索使用 Flathub 与 GitHub 的公开检索接口，不爬取任意官网；GitHub 搜索受令牌配额影响（未配置 `GITHUB_TOKEN` 时 10 次/分钟），只对高置信度且带 Linux 安装包的项目自动导入。未覆盖的软件可在许愿时附上官网 / 仓库 / Flathub / 安装包直链，或由管理员在网页端确认候选。直链导入的应用不会自动跟踪新版本；许愿导入的应用存在各自部署的数据库里，不会回写 `server/catalog.py`。

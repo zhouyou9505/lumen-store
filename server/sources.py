@@ -478,3 +478,163 @@ def fetch_vendor(app: dict[str, Any], timeout: float) -> dict[str, Any]:
     if ref == "workbuddy":
         return fetch_workbuddy(timeout)
     raise UpstreamError(f"未知的官方渠道：{ref}")
+
+
+# ────────────────────────────── wish search (全网搜索) ──────────────────────────────
+# 用户许愿的软件不一定在目录里。这里直接调用 Flathub 与 GitHub 的公开搜索接口，
+# 把候选结果标准化后交给 WishManager 评分、确认与导入。
+FLATHUB_SEARCH_URL = "https://flathub.org/api/v2/search"
+GITHUB_SEARCH_URL = "https://api.github.com/search/repositories"
+GITHUB_REPO_API = "https://api.github.com/repos/{repo}"
+FLATHUB_APP_PAGE = "https://flathub.org/apps/{app_id}"
+
+
+def _post_json(url: str, payload: dict[str, Any], timeout: float,
+               headers: dict[str, str] | None = None, retries: int = 1) -> Any:
+    hdrs = {"User-Agent": USER_AGENT, "Accept": "application/json",
+            "Content-Type": "application/json; charset=utf-8"}
+    if headers:
+        hdrs.update(headers)
+    data = json.dumps(payload).encode("utf-8")
+    last_error: Exception | None = None
+    for attempt in range(retries + 1):
+        req = urllib.request.Request(url, data=data, headers=hdrs, method="POST")
+        try:
+            with urllib.request.urlopen(req, timeout=timeout) as resp:
+                body = resp.read(4 * 1024 * 1024)
+                return json.loads(body.decode("utf-8"))
+        except urllib.error.HTTPError as exc:
+            detail = ""
+            try:
+                detail = _extract_api_message(exc.read(64 * 1024)) or str(exc.reason)
+            except Exception:  # noqa: BLE001
+                detail = str(exc.reason)
+            if 400 <= exc.code < 500:
+                raise UpstreamError(f"上游返回 HTTP {exc.code}：{detail}") from exc
+            last_error = UpstreamError(f"上游返回 HTTP {exc.code}：{detail}")
+        except (urllib.error.URLError, socket.timeout, TimeoutError, ConnectionError, OSError) as exc:
+            last_error = UpstreamError(f"网络请求失败：{getattr(exc, 'reason', exc)}")
+        if attempt < retries:
+            time.sleep(0.8 * (attempt + 1))
+    raise last_error or UpstreamError("网络请求失败")
+
+
+def flathub_search(query: str, timeout: float, limit: int = 6) -> list[dict[str, Any]]:
+    try:
+        data = _post_json(FLATHUB_SEARCH_URL, {"query": query}, timeout=timeout)
+    except UpstreamError:
+        raise
+    except Exception as exc:  # noqa: BLE001
+        raise UpstreamError(f"Flathub 搜索失败：{exc}") from exc
+    hits = data.get("hits") if isinstance(data, dict) else None
+    if not isinstance(hits, list):
+        return []
+    results: list[dict[str, Any]] = []
+    for hit in hits[: max(1, limit)]:
+        if not isinstance(hit, dict) or not hit.get("app_id"):
+            continue
+        keywords = [str(k) for k in (hit.get("keywords") or []) if isinstance(k, str)]
+        localized = [str(k) for k in (hit.get("localized_keywords") or []) if isinstance(k, str)]
+        results.append({
+            "source": "flathub",
+            "ref": str(hit["app_id"]),
+            "name": str(hit.get("name") or hit["app_id"])[:120],
+            "summary": clean_text(hit.get("summary") or "", 300),
+            "publisher": str(hit.get("developer_name") or "")[:120],
+            "icon": str(hit.get("icon") or ""),
+            "url": FLATHUB_APP_PAGE.format(app_id=hit["app_id"]),
+            "keywords": (keywords + localized)[:20],
+            "verified": bool(hit.get("verification_verified")),
+            "stars": 0,
+        })
+    return results
+
+
+def github_search_repos(query: str, timeout: float, token: str = "", limit: int = 6) -> dict[str, Any]:
+    params = urllib.parse.urlencode({"q": query, "sort": "stars", "order": "desc", "per_page": max(1, limit)})
+    headers: dict[str, str] = {"Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    status, body, resp_headers = _request(f"{GITHUB_SEARCH_URL}?{params}", headers=headers, timeout=timeout)
+    rate = _rate_info(resp_headers)
+    if status != 200:
+        raise UpstreamError(f"GitHub 搜索返回 HTTP {status}")
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except Exception as exc:  # noqa: BLE001
+        raise UpstreamError("GitHub 搜索返回了无法解析的数据") from exc
+    items = data.get("items") if isinstance(data, dict) else None
+    results: list[dict[str, Any]] = []
+    for repo in items or []:
+        if not isinstance(repo, dict) or not repo.get("full_name"):
+            continue
+        full_name = str(repo["full_name"])
+        owner = full_name.split("/", 1)[0]
+        results.append({
+            "source": "github",
+            "ref": full_name,
+            "name": str(repo.get("name") or full_name)[:120],
+            "summary": clean_text(repo.get("description") or "", 300),
+            "publisher": owner[:120],
+            "icon": f"https://github.com/{owner}.png?size=128",
+            "url": str(repo.get("html_url") or f"https://github.com/{full_name}"),
+            "homepage": str(repo.get("homepage") or ""),
+            "stars": int(repo.get("stargazers_count") or 0),
+            "archived": bool(repo.get("archived")),
+            "pushed_at": repo.get("pushed_at"),
+            "topics": [str(t) for t in (repo.get("topics") or [])][:12],
+            "license": (repo.get("license") or {}).get("spdx_id") if isinstance(repo.get("license"), dict) else None,
+        })
+    return {"items": results, "total": int(data.get("total_count") or 0) if isinstance(data, dict) else 0, "rate": rate}
+
+
+def github_repo_linux_assets(repo: str, timeout: float, token: str = "") -> dict[str, Any]:
+    """检查一个 GitHub 仓库最新 Release 是否带 Linux 安装包（供许愿候选排序用）。"""
+    headers: dict[str, str] = {"Accept": "application/vnd.github+json"}
+    if token:
+        headers["Authorization"] = f"Bearer {token}"
+    url = f"{GITHUB_REPO_API.format(repo=urllib.parse.quote(repo, safe='/'))}/releases/latest"
+    status, body, resp_headers = _request(url, headers=headers, timeout=timeout)
+    rate = _rate_info(resp_headers)
+    if status != 200:
+        return {"ok": False, "kinds": [], "version": "", "rate": rate}
+    try:
+        data = json.loads(body.decode("utf-8"))
+    except Exception:  # noqa: BLE001
+        return {"ok": False, "kinds": [], "version": "", "rate": rate}
+    assets = normalize_github_assets(data.get("assets") or []) if isinstance(data, dict) else []
+    kinds = sorted({a["kind"] for a in assets}, key=lambda k: KIND_ORDER.get(k, 99))
+    return {
+        "ok": bool(assets),
+        "kinds": kinds,
+        "version": normalize_version(data.get("tag_name") or "") if isinstance(data, dict) else "",
+        "rate": rate,
+    }
+
+
+def fetch_direct(app: dict[str, Any], timeout: float) -> dict[str, Any]:
+    """直链导入：网友许愿时给出的安装包 URL，本身不再抓取，只保留这一条链接。"""
+    url = str(app.get("source_ref") or "").strip()
+    if not url.startswith(("https://", "http://")):
+        raise UpstreamError("直链地址无效")
+    name = _url_basename(url) or f"{app.get('slug') or 'package'}.bin"
+    kind = classify_asset(name)
+    if kind is None:
+        raise UpstreamError("无法从文件名识别安装包格式（支持 deb / rpm / AppImage / pkg / 归档包）")
+    arch = infer_arch(name, kind)
+    m = re.search(r"(?<![A-Za-z0-9])(\d+(?:\.\d+){1,3})(?![0-9])", name)
+    version = m.group(1) if m else "latest"
+    return {
+        "not_modified": False,
+        "etag": None,
+        "rate": None,
+        "version": version,
+        "tag": "direct",
+        "release_name": f"{app.get('name') or name}（直链）",
+        "release_url": url,
+        "published_at": None,
+        "notes": "该资源由网友许愿提交的安装包直链导入，未接入上游版本接口，因此不会自动跟踪新版本。",
+        "assets": [_vendor_asset(name, kind, arch, url, None)],
+        "installs_total": 0,
+        "icon_url": None,
+    }
