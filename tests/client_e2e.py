@@ -402,20 +402,20 @@ def main() -> int:
 
         proc = sc.run("search", "zzz-no-such-app")
         out = clean(proc.stdout)
-        check("search 无结果时友好提示", proc.returncode == 0 and "没有找到" in out and "lumen wish" in out, out[-300:])
+        check("search 无结果时友好提示", proc.returncode == 0 and "没有找到" in out and "lumen websearch" in out, out[-300:])
 
-        proc = sc.run("wish", "微信")
+        proc = sc.run("websearch", "微信")
         out = clean(proc.stdout + proc.stderr)
-        check("wish 本地已收录软件直接给出安装命令", proc.returncode == 0 and "平台已收录" in out
+        check("websearch 本地已收录软件直接给出安装命令", proc.returncode == 0 and "平台已收录" in out
               and "lumen install wechat" in out, out[-500:])
 
-        proc = sc.run("wish", "--list")
+        proc = sc.run("websearch", "--list")
         out = clean(proc.stdout)
-        check("wish --list 展示许愿记录与状态", proc.returncode == 0 and "微信" in out and "平台已收录" in out, out[-400:])
+        check("websearch --list 展示搜索记录与状态", proc.returncode == 0 and "微信" in out and "平台已收录" in out, out[-400:])
 
         proc = sc.run("install", "zzz-no-such-app")
         out = clean(proc.stdout + proc.stderr)
-        check("install 未收录应用时提示可以用 wish 许愿", proc.returncode != 0 and "lumen wish zzz-no-such-app" in out, out[-300:])
+        check("install 未收录应用时提示可以用 websearch", proc.returncode != 0 and "lumen websearch zzz-no-such-app" in out, out[-300:])
 
         # ── dry-run ──
         print("\n③ 安装计划（--dry-run 不产生任何文件）")

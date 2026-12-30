@@ -266,7 +266,7 @@ class SyncManager:
         raise sources.UpstreamError(f"未知软件源：{app['source']}")
 
     def sync_slug(self, slug: str) -> dict[str, Any]:
-        """立即抓取并落库单个应用（许愿导入后立刻拿到版本与下载资源）。"""
+        """立即抓取并落库单个应用（全网搜索导入后立刻拿到版本与下载资源）。"""
         conn = self.db.connect()
         try:
             row = conn.execute("SELECT * FROM apps WHERE slug = ?", (slug,)).fetchone()

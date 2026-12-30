@@ -103,7 +103,7 @@ async function pressEscape() {
 
 async function main() {
   console.log(`\nLumen UI E2E — ${BASE_URL}\n`);
-  // 目录会随许愿池导入而增长：期望数量从服务端实时读取，而不是写死。
+  // 目录会随全网搜索导入而增长：期望数量从服务端实时读取，而不是写死。
   const liveStatus = await (await fetch(`${BASE_URL}/api/status`)).json();
   const EXPECT_APPS = Number(liveStatus?.counts?.apps) || 53;
   const devFacet = await (await fetch(`${BASE_URL}/api/apps?limit=100&category=${encodeURIComponent('开发工具')}`)).json();
@@ -328,40 +328,46 @@ async function main() {
   check('从更新列表可打开应用详情', true);
   await pressEscape();
 
-  // ── 5. Wishes (许愿池)
-  await goto('#/wishes', '.wish-form');
-  await delay(300);
-  const wishes = await evalJs(`(() => ({
-    title: document.querySelector('.page-title')?.textContent,
-    hasForm: !!document.querySelector('#wish-form #wish-query') && !!document.querySelector('#wish-form #wish-url'),
-    hasSubmit: !!document.querySelector('#wish-submit'),
-    cards: document.querySelectorAll('.wish-card').length,
-    stats: document.querySelectorAll('.wish-stat').length,
-    navActive: document.querySelector('.nav-item.active')?.dataset.nav,
-    overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
-    hasHint: (document.querySelector('.wish-form-hint')?.textContent || '').includes('lumen wish'),
-  }))()`);
-  check('许愿池页标题与侧边栏高亮正确', wishes.title === '许愿池' && wishes.navActive === 'wishes', `${wishes.title}/${wishes.navActive}`);
-  check('许愿表单包含软件名与链接输入框', wishes.hasForm && wishes.hasSubmit && wishes.hasHint, JSON.stringify(wishes));
-  check('许愿统计卡片渲染 4 项', wishes.stats === 4, `stats=${wishes.stats}`);
-  check('许愿池页无横向溢出', !wishes.overflow);
-  // 通过表单提交一条“平台已收录”的许愿（本地匹配，无需外网）
-  await evalJs(`(() => { const i = document.querySelector('#wish-query'); i.value = '微信'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#wish-form').requestSubmit(); return true; })()`);
-  await waitFor(async () => (await evalJs(`(document.querySelector('.wish-card h3')?.textContent || '') === '微信' && (document.querySelector('#wish-query')?.value || '') === ''`)), 8000);
-  const wishCard = await evalJs(`(() => {
-    const card = document.querySelector('.wish-card');
+  // ── 5. 全网搜索（搜索框右侧按钮 → 结果弹窗）
+  await goto('#/explore', '.hero');
+  const wsEntry = await evalJs(`(() => {
+    const box = document.querySelector('.search-box');
+    const btn = document.querySelector('#websearch-btn');
+    const input = document.querySelector('#global-search');
     return {
-      query: card?.querySelector('h3')?.textContent || '',
-      inputCleared: (document.querySelector('#wish-query')?.value || '') === '',
-      cards: document.querySelectorAll('.wish-card').length,
+      exists: !!btn,
+      inSearchBox: !!btn && box.contains(btn),
+      hasWishNav: !!document.querySelector('.nav-item[data-nav="wishes"]'),
+      label: btn?.textContent?.trim() || '',
+      rightOfInput: !!btn && !!input && btn.getBoundingClientRect().left > input.getBoundingClientRect().left,
     };
   })()`);
-  check('表单提交后许愿出现在列表顶部且输入框清空', wishCard.query === '微信' && wishCard.inputCleared, JSON.stringify(wishCard));
-  await waitFor(async () => (await evalJs(`document.querySelector('.wish-card .wish-status')?.textContent || ''`)) === '平台已收录', 8000);
-  const wishDone = await evalJs(`(() => { const card = document.querySelector('.wish-card'); return { html: card?.innerHTML || '', status: card?.querySelector('.wish-status')?.textContent || '' }; })()`);
-  check('本地已收录软件直接返回收录结果与安装命令', wishDone.status === '平台已收录' && wishDone.html.includes('lumen install wechat'), wishDone.status);
-  await shot('wishes.png');
-  await shot('wishes-full.png', { full: true });
+  check('搜索框右侧有「全网搜索」按钮', wsEntry.exists && wsEntry.inSearchBox && wsEntry.label.includes('全网搜索') && wsEntry.rightOfInput, JSON.stringify(wsEntry));
+  check('侧边栏不再有许愿池入口', !wsEntry.hasWishNav);
+  // 空关键词：只提示并聚焦输入框，不打开弹窗
+  await evalJs(`document.querySelector('#websearch-btn')?.click()`);
+  await delay(300);
+  const wsEmpty = await evalJs(`({ modal: !!document.querySelector('.ws-modal'), focused: document.activeElement?.id || '' })`);
+  check('空关键词点击只提示并聚焦搜索框', !wsEmpty.modal && wsEmpty.focused === 'global-search', JSON.stringify(wsEmpty));
+  // 输入已收录软件：本地目录直接命中，无需外网
+  await evalJs(`(() => { const i = document.querySelector('#global-search'); i.value = '微信'; i.dispatchEvent(new Event('input', { bubbles: true })); document.querySelector('#websearch-btn').click(); return true; })()`);
+  await waitFor(async () => (await evalJs(`document.querySelector('.ws-result')?.textContent || ''`)).includes('lumen install wechat'), 8000);
+  const wsDone = await evalJs(`(() => ({
+    modal: !!document.querySelector('.ws-modal'),
+    title: document.querySelector('#ws-title')?.textContent || '',
+    status: document.querySelector('.ws-status')?.textContent || '',
+    result: document.querySelector('.ws-result')?.textContent || '',
+    overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
+  }))()`);
+  check('弹窗展示搜索标题、状态与收录结果', wsDone.modal && wsDone.title.includes('微信') && wsDone.status === '平台已收录' && wsDone.result.includes('lumen install wechat'), JSON.stringify(wsDone));
+  check('全网搜索弹窗无横向溢出', !wsDone.overflow);
+  await shot('websearch.png');
+  await pressEscape();
+  await waitFor(async () => !(await evalJs(`!!document.querySelector('.ws-modal')`)), 4000);
+  check('Esc 可关闭全网搜索弹窗', true);
+  // 清空搜索框，恢复完整目录（后面的移动端检查需要未筛选的列表）
+  await evalJs(`(() => { const i = document.querySelector('#global-search'); i.value = ''; i.dispatchEvent(new Event('input', { bubbles: true })); return true; })()`);
+  await waitFor(async () => (await evalJs(`document.querySelectorAll('.app-card').length`)) === EXPECT_APPS, 8000);
 
   // ── 6. Activity
   await goto('#/activity', '.sync-item');
@@ -392,12 +398,12 @@ async function main() {
   check('移动端卡片完整渲染', mobileExplore.cards === EXPECT_APPS, `cards=${mobileExplore.cards}`);
   await shot('mobile-explore.png');
 
-  await evalJs(`location.hash = '#/wishes'`);
-  await waitFor(async () => await evalJs(`!!document.querySelector('.wish-form')`), 7000);
-  await delay(300);
-  const mobileWishes = await evalJs(`({ scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth })`);
-  check('移动端许愿池无横向溢出', mobileWishes.scrollWidth <= mobileWishes.innerWidth + 1, `scrollWidth=${mobileWishes.scrollWidth}`);
-  await shot('mobile-wishes.png');
+  const mobileSearch = await evalJs(`(() => {
+    const btn = document.querySelector('#websearch-btn');
+    const r = btn ? btn.getBoundingClientRect() : null;
+    return { exists: !!btn, scrollWidth: document.documentElement.scrollWidth, innerWidth: window.innerWidth, right: r ? Math.round(r.right) : 0, width: r ? Math.round(r.width) : 0 };
+  })()`);
+  check('移动端搜索框保留全网搜索按钮且不溢出', mobileSearch.exists && mobileSearch.width > 0 && mobileSearch.right <= mobileSearch.innerWidth + 1 && mobileSearch.scrollWidth <= mobileSearch.innerWidth + 1, JSON.stringify(mobileSearch));
 
   await evalJs(`location.hash = '#/resources'`);
   await waitFor(async () => await evalJs(`document.querySelectorAll('.res-table tbody tr').length === 12`), 7000);

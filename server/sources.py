@@ -480,9 +480,9 @@ def fetch_vendor(app: dict[str, Any], timeout: float) -> dict[str, Any]:
     raise UpstreamError(f"未知的官方渠道：{ref}")
 
 
-# ────────────────────────────── wish search (全网搜索) ──────────────────────────────
-# 用户许愿的软件不一定在目录里。这里直接调用 Flathub 与 GitHub 的公开搜索接口，
-# 把候选结果标准化后交给 WishManager 评分、确认与导入。
+# ────────────────────────────── web search (全网搜索) ──────────────────────────────
+# 搜索框旁「全网搜索」用到的上游接口：直接调用 Flathub 与 GitHub 的公开搜索接口，
+# 把候选结果标准化后交给 WebSearchManager 评分、确认与导入。
 FLATHUB_SEARCH_URL = "https://flathub.org/api/v2/search"
 GITHUB_SEARCH_URL = "https://api.github.com/search/repositories"
 GITHUB_REPO_API = "https://api.github.com/repos/{repo}"
@@ -589,7 +589,7 @@ def github_search_repos(query: str, timeout: float, token: str = "", limit: int 
 
 
 def github_repo_linux_assets(repo: str, timeout: float, token: str = "") -> dict[str, Any]:
-    """检查一个 GitHub 仓库最新 Release 是否带 Linux 安装包（供许愿候选排序用）。"""
+    """检查一个 GitHub 仓库最新 Release 是否带 Linux 安装包（供全网搜索候选排序用）。"""
     headers: dict[str, str] = {"Accept": "application/vnd.github+json"}
     if token:
         headers["Authorization"] = f"Bearer {token}"
@@ -613,7 +613,7 @@ def github_repo_linux_assets(repo: str, timeout: float, token: str = "") -> dict
 
 
 def fetch_direct(app: dict[str, Any], timeout: float) -> dict[str, Any]:
-    """直链导入：网友许愿时给出的安装包 URL，本身不再抓取，只保留这一条链接。"""
+    """直链导入：全网搜索时提交的安装包 URL，本身不再抓取，只保留这一条链接。"""
     url = str(app.get("source_ref") or "").strip()
     if not url.startswith(("https://", "http://")):
         raise UpstreamError("直链地址无效")
@@ -633,7 +633,7 @@ def fetch_direct(app: dict[str, Any], timeout: float) -> dict[str, Any]:
         "release_name": f"{app.get('name') or name}（直链）",
         "release_url": url,
         "published_at": None,
-        "notes": "该资源由网友许愿提交的安装包直链导入，未接入上游版本接口，因此不会自动跟踪新版本。",
+        "notes": "该资源由全网搜索提交的安装包直链导入，未接入上游版本接口，因此不会自动跟踪新版本。",
         "assets": [_vendor_asset(name, kind, arch, url, None)],
         "installs_total": 0,
         "icon_url": None,

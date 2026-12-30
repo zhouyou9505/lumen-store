@@ -31,7 +31,7 @@ class Config:
     http_timeout: float
     sync_workers: int
     sync_on_start_grace: int = 600
-    wish_search: bool = True
+    web_search: bool = True
 
     @classmethod
     def from_env(cls) -> "Config":
@@ -58,5 +58,5 @@ class Config:
             http_timeout=float(os.environ.get("LUMEN_HTTP_TIMEOUT", "20")),
             sync_workers=int(os.environ.get("LUMEN_SYNC_WORKERS", "6")),
             sync_on_start_grace=max(0, int(os.environ.get("LUMEN_SYNC_ON_START_GRACE", "600"))),
-            wish_search=_as_bool(os.environ.get("LUMEN_WISH_SEARCH"), True),
+            web_search=_as_bool(os.environ.get("LUMEN_WEB_SEARCH"), True),
         )

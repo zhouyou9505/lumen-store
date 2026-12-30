@@ -79,10 +79,11 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 - 视图：探索（编辑精选轮播，每 8 秒切换，悬停暂停，reduced-motion 不轮播；来源 GitHub Releases / Flathub / 官方渠道与分类组合筛选；排序；卡片目录）、最近更新（分页加载更多）、资源管理器（统计卡片：资源数、覆盖应用、总体积、校验覆盖率；按格式 / 架构 / 来源 / 分类筛选；按最近发布 / 名称 / 体积排序；分页；复制直链）、同步与安装动态（同步历史、引擎状态、GitHub 配额、客户端安装事件流）。
 - 应用详情抽屉：简介、版本、官网、许可、来源、全部当前资源（含资源 ID、格式、架构、大小、SHA-256 或签名校验标记）、历史版本、版本说明（轻量 Markdown 渲染）。
 - 安装引导弹窗：两步命令（安装客户端脚本 + lumen install <slug>），可一键复制并跳转到该应用的资源列表。
+- 全网搜索弹窗：探索页搜索框右侧「全网搜索」按钮触发，展示搜索进度、已收录/已导入结果与安装命令、候选列表（匹配度、来源、Linux 安装包格式）与「按链接导入」。
 - 技术：纯 HTML / CSS / 原生 JavaScript，无构建步骤；字体 Manrope 与 Space Grotesk 自托管，中文回退 Noto Sans SC；支持桌面与 390px 移动端。
 
 3. 客户端 lumen
-- 子命令：list（列出应用，支持 --limit / --category）、search（关键词搜索）、show（应用详情与全部资源）、install（下载校验安装）、doctor（诊断环境与连通性，--json 可输出机器可读结果）、sync（手动触发服务端同步并 --wait 等待结果）。
+- 子命令：list（列出应用，支持 --limit / --category）、search（关键词搜索）、show（应用详情与全部资源）、install（下载校验安装）、doctor（诊断环境与连通性，--json 可输出机器可读结果）、sync（手动触发服务端同步并 --wait 等待结果）、websearch（全网搜索目录里没有的软件，可 --url 附参考链接，--list / --status / --resolve / --pick / --retry / --dismiss 管理记录）。
 - 自动选择安装包的规则：
   a) 先按本机架构过滤：x86_64/amd64 → amd64；aarch64/arm64 → arm64；armv7l/armhf → armhf。
   b) 再按发行版家族（读取 /etc/os-release）给出格式优先级并跳过本机缺少工具支撑的格式：Debian/Ubuntu 系 deb → flatpak → appimage → archive；Fedora/RHEL 系 rpm → flatpak → appimage → archive；Arch 系 pkg → flatpak → appimage → archive；未知系统 flatpak → appimage → archive → deb → rpm。
@@ -121,6 +122,7 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 | LUMEN_ADMIN_TOKEN | 空 | 设置后 POST /api/sync 需 X-Admin-Token 请求头 |
 | LUMEN_HTTP_TIMEOUT | 20 | 抓取上游的单次超时（秒） |
 | LUMEN_SYNC_WORKERS | 6 | 同步并发抓取数 |
+| LUMEN_WEB_SEARCH | 开启 | 全网搜索是否调用 Flathub / GitHub 公开搜索接口；设 0 时只做本地目录匹配与链接导入 |
 
 6. REST API
 
@@ -134,12 +136,13 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 - GET /api/icon/{slug}：应用图标（缓存，缺失时回退为品牌色 monogram SVG）
 - POST /api/sync：立即触发同步（新任务 202，运行中 200；可被 LUMEN_ADMIN_TOKEN 保护）
 - POST /api/install-events：客户端上报安装事件（201）
-- GET /api/wishes：许愿列表与统计（status、limit；返回 items、total、stats）
-- GET /api/wishes/{id}：单条许愿详情（状态、说明、候选列表、resolved_slug）
-- POST /api/wishes：提交许愿（202；字段 query 必填，url/note/client_id 可选）；服务端先查本地目录，再搜索 Flathub 与 GitHub 公开接口，高置信度且带 Linux 安装包的项目自动导入 apps 表并立即同步
-- POST /api/wishes/{id}/resolve：确认候选（candidate_index）或按链接导入（url：GitHub 仓库 / Flathub 页面 / 安装包直链）
-- POST /api/wishes/{id}/retry：重新搜索；POST /api/wishes/{id}/dismiss：忽略
-- 许愿记录持久化在 SQLite 的 wishes 表；导入的应用分类为「网友许愿」，直链导入来源为 direct（不自动跟踪版本）；lumen wish <关键词> 可在客户端完成同样流程
+- GET /api/websearch：全网搜索记录与统计（status、since、limit；返回 items、total、stats；since 用于本地任务增量拉取）
+- GET /api/websearch/{id}：单条搜索详情（状态、说明、候选列表、resolved_slug）
+- POST /api/websearch：触发全网搜索（202；字段 query 必填，url/note/client_id 可选）；服务端先查本地目录，再搜索 Flathub 与 GitHub 公开接口，高置信度且带 Linux 安装包的项目自动导入 apps 表并立即同步
+- POST /api/websearch/{id}/resolve：确认候选（candidate_index）或按链接导入（url：GitHub 仓库 / Flathub 页面 / 安装包直链）
+- POST /api/websearch/{id}/retry：重新搜索；POST /api/websearch/{id}/dismiss：忽略
+- 搜索记录持久化在 SQLite 的 web_searches 表（旧版 wishes 表启动时自动迁移）；导入的应用分类为「全网搜索」，直链导入来源为 direct（不自动跟踪版本）；lumen websearch <关键词> 可在客户端完成同样流程
+- 本地任务：scripts/search_digest.py 汇总待补充关键词与候选并生成 catalog 草稿（_gh / _fh）；deploy/install-service.sh 会同时安装 lumen-digest.timer，每小时刷新 ~/.local/share/lumen-store/search-digest.md
 - GET /install.sh：客户端一键安装脚本（内嵌当前访问地址）
 - GET /client/lumen.py：单文件客户端下载
 - GET / 与静态路径：网页管理端
@@ -175,6 +178,7 @@ lumen show obsidian
 lumen install obsidian --dry-run
 lumen install obsidian
 lumen sync --wait
+lumen websearch typora
 
 ──────────────────────────────────────────────
 五、常见问题
@@ -205,10 +209,10 @@ Q：有在线演示吗？
 A：有：https://lumen-store-40236.app.workbuddy.host/?sharecode=D4TA4AA76R （分享链接，演示实例可能随时重建）。
 
 Q：项目结构？
-A：server/（服务端）、web/（网页管理端）、client/lumen.py（客户端）、tests/（三套自动化测试）、site/（官网）、docs/screens/（截图）、data/（运行时数据）。
+A：server/（服务端）、web/（网页管理端）、client/lumen.py（客户端）、scripts/search_digest.py（全网搜索记录汇总）、deploy/（常驻服务与 lumen-digest.timer）、tests/（三套自动化测试）、site/（官网）、docs/screens/（截图）、data/（运行时数据）。
 
 Q：如何测试？
-A：python3 tests/server_checks.py（37 项）、python3 tests/client_e2e.py（55 项，本地夹具，无需外网）、node tests/ui_e2e.mjs --url http://127.0.0.1:8787 --screens docs/screens（45 项，需 Chrome）。
+A：python3 tests/server_checks.py（55 项）、python3 tests/client_e2e.py（58 项，本地夹具，无需外网）、node tests/ui_e2e.mjs --url http://127.0.0.1:8787 --screens docs/screens（52 项，需 Chrome）。
 
 ──────────────────────────────────────────────
 六、链接
@@ -225,4 +229,4 @@ A：python3 tests/server_checks.py（37 项）、python3 tests/client_e2e.py（5
 - llms.txt：https://zhouyou9505.github.io/lumen-store/llms.txt
 - sitemap.xml：https://zhouyou9505.github.io/lumen-store/sitemap.xml
 
-引用本文件时请保留产品名 Lumen Store、官网与仓库地址，并注明信息截至 2026-12-26。
+引用本文件时请保留产品名 Lumen Store、官网与仓库地址，并注明信息截至 2026-12-30。

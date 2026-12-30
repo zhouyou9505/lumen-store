@@ -1284,58 +1284,58 @@ def cmd_search(args: argparse.Namespace) -> int:
     if not payload.get("items"):
         say("")
         say(f"没有找到与 “{keyword}” 匹配的应用。")
-        say(dim(f"试试更短的关键词或运行 `lumen list` 浏览全部应用；也可以 `lumen wish {keyword}` 许愿并自动收录。"))
+        say(dim(f"试试更短的关键词或运行 `lumen list` 浏览全部应用；也可以 `lumen websearch {keyword}` 去全网搜索并自动收录。"))
         return 0
     _print_app_table(payload, args.limit)
     return 0
 
 
-WISH_STATUS_TEXT = {
-    "pending": "排队中", "searching": "搜索 / 导入中", "exists": "平台已收录", "imported": "已导入平台",
-    "candidates": "待确认候选", "not_found": "未找到", "failed": "处理失败", "dismissed": "已忽略",
+WEB_STATUS_TEXT = {
+    "pending": "排队中", "searching": "全网搜索中", "exists": "平台已收录", "imported": "已收录进资源库",
+    "candidates": "待确认", "not_found": "未找到", "failed": "搜索失败", "dismissed": "已忽略",
 }
 
 
-def _wait_wish(server: str, wish_id: int, timeout: float = 90.0) -> dict[str, Any]:
-    """Poll a wish until the background worker finishes searching / importing."""
+def _wait_websearch(server: str, search_id: int, timeout: float = 90.0) -> dict[str, Any]:
+    """Poll a web-search record until the background worker finishes searching / importing."""
     seen: Optional[str] = None
     deadline = time.time() + timeout
-    wish: dict[str, Any] = {"id": wish_id, "status": "pending"}
+    record: dict[str, Any] = {"id": search_id, "status": "pending"}
     while time.time() < deadline:
-        wish = api_get(server, f"/api/wishes/{wish_id}")["wish"]
-        status = wish.get("status") or ""
+        record = api_get(server, f"/api/websearch/{search_id}")["search"]
+        status = record.get("status") or ""
         if status != seen:
             seen = status
-            label = WISH_STATUS_TEXT.get(status, status)
-            detail = wish.get("message") or ""
+            label = WEB_STATUS_TEXT.get(status, status)
+            detail = record.get("message") or ""
             say(dim(f"  [{label}] {detail}" if detail else f"  [{label}]"))
         if status not in ("pending", "searching"):
-            return wish
+            return record
         time.sleep(1.0)
-    return wish
+    return record
 
 
-def _print_wish_result(wish: dict[str, Any], args: argparse.Namespace) -> int:
+def _print_websearch_result(record: dict[str, Any], args: argparse.Namespace) -> int:
     if args.json:
-        say(json.dumps(wish, ensure_ascii=False, indent=2))
-        status = wish.get("status") or ""
+        say(json.dumps(record, ensure_ascii=False, indent=2))
+        status = record.get("status") or ""
         return 0 if status in ("exists", "imported", "candidates") else 1
-    status = wish.get("status") or ""
-    label = WISH_STATUS_TEXT.get(status, status)
-    wid = wish.get("id")
+    status = record.get("status") or ""
+    label = WEB_STATUS_TEXT.get(status, status)
+    sid = record.get("id")
     say("")
-    say(bold(f"许愿 #{wid} · {wish.get('query')}") + "  " + cyan(label))
-    if wish.get("message"):
-        say("  " + str(wish["message"]))
-    slug = wish.get("resolved_slug")
+    say(bold(f"全网搜索 #{sid} · {record.get('query')}") + "  " + cyan(label))
+    if record.get("message"):
+        say("  " + str(record["message"]))
+    slug = record.get("resolved_slug")
     if status in ("exists", "imported") and slug:
-        name = wish.get("resolved_name") or slug
+        name = record.get("resolved_name") or slug
         say("")
         say(green(f"✓ {label}：{name}") + dim(f"（{slug}）"))
         say(f"  安装到本机：{bold('lumen install ' + slug)}")
         say(f"  预览安装计划：{dim('lumen install ' + slug + ' --dry-run')}")
         return 0
-    candidates = wish.get("candidates") or []
+    candidates = record.get("candidates") or []
     if status in ("candidates", "not_found") and candidates:
         say("")
         say(bold(f"候选项目（{len(candidates)}）"))
@@ -1353,38 +1353,38 @@ def _print_wish_result(wish: dict[str, Any], args: argparse.Namespace) -> int:
             if c.get("summary"):
                 say(dim("     " + dtruncate(str(c["summary"]), 88)))
         say("")
-        say(f"  确认导入：{bold(f'lumen wish --resolve {wid} --pick <序号>')}")
-        say(dim(f"  都不是？用直链导入：lumen wish --resolve {wid} --url <GitHub/Flathub/安装包链接>"))
+        say(f"  确认导入：{bold(f'lumen websearch --resolve {sid} --pick <序号>')}")
+        say(dim(f"  都不是？用直链导入：lumen websearch --resolve {sid} --url <GitHub/Flathub/安装包链接>"))
         return 0
     if status in ("not_found", "failed"):
         say("")
-        say(dim(f"  补充链接后重试：lumen wish --resolve {wid} --url <GitHub 仓库 / Flathub 页面 / 安装包直链>"))
-        say(dim(f"  或重新搜索：lumen wish --retry {wid}"))
+        say(dim(f"  补充链接后重试：lumen websearch --resolve {sid} --url <GitHub 仓库 / Flathub 页面 / 安装包直链>"))
+        say(dim(f"  或重新搜索：lumen websearch --retry {sid}"))
         return 1
     if status in ("pending", "searching"):
-        say(dim(f"  仍在处理中，稍后查看：lumen wish --status {wid}"))
+        say(dim(f"  仍在处理中，稍后查看：lumen websearch --status {sid}"))
         return 0
     return 0
 
 
-def cmd_wish(args: argparse.Namespace) -> int:
+def cmd_websearch(args: argparse.Namespace) -> int:
     server = resolve_server(args.server)
     if args.list:
-        payload = api_get(server, "/api/wishes", {"limit": 50})
+        payload = api_get(server, "/api/websearch", {"limit": 50})
         if args.json:
             say(json.dumps(payload, ensure_ascii=False, indent=2))
             return 0
         stats = payload.get("stats") or {}
         items = payload.get("items") or []
-        say(bold("许愿池") + dim(f" · {server} · 共 {stats.get('total', len(items))} 条，已导入 {stats.get('imported', 0)}，待处理 {stats.get('open', 0)}"))
+        say(bold("全网搜索记录") + dim(f" · {server} · 共 {stats.get('total', len(items))} 条，已收录 {stats.get('imported', 0) + stats.get('exists', 0)}，待处理 {stats.get('open', 0)}"))
         if not items:
             say("")
-            say("还没有许愿记录。运行 `lumen wish <软件名>` 提交第一条许愿。")
+            say("还没有搜索记录。运行 `lumen websearch <软件名>` 触发第一条全网搜索。")
             return 0
         say("")
-        say("  " + "  ".join([bold(pad("ID", 5)), bold(pad("状态", 14)), pad("许愿内容", 26), bold("结果")]))
+        say("  " + "  ".join([bold(pad("ID", 5)), bold(pad("状态", 14)), pad("搜索内容", 26), bold("结果")]))
         for w in items:
-            label = WISH_STATUS_TEXT.get(w.get("status") or "", str(w.get("status") or ""))
+            label = WEB_STATUS_TEXT.get(w.get("status") or "", str(w.get("status") or ""))
             result = w.get("resolved_slug") or ""
             if not result and w.get("candidates"):
                 result = f"{len(w['candidates'])} 个候选"
@@ -1394,50 +1394,50 @@ def cmd_wish(args: argparse.Namespace) -> int:
             ]))
         return 0
     if args.dismiss is not None:
-        api_request(server, f"/api/wishes/{int(args.dismiss)}/dismiss", method="POST", payload={})
-        say(green(f"✓ 已忽略许愿 #{args.dismiss}"))
+        api_request(server, f"/api/websearch/{int(args.dismiss)}/dismiss", method="POST", payload={})
+        say(green(f"✓ 已忽略搜索记录 #{args.dismiss}"))
         return 0
     if args.resolve is not None:
-        wish_id = int(args.resolve)
+        search_id = int(args.resolve)
         body: dict[str, Any] = {"candidate_index": int(args.pick or 0)}
         if args.url:
             body = {"url": args.url}
-        api_request(server, f"/api/wishes/{wish_id}/resolve", method="POST", payload=body)
+        api_request(server, f"/api/websearch/{search_id}/resolve", method="POST", payload=body)
         say(dim("正在导入并同步最新资源…"))
-        wish = _wait_wish(server, wish_id, timeout=float(args.timeout))
-        return _print_wish_result(wish, args)
+        record = _wait_websearch(server, search_id, timeout=float(args.timeout))
+        return _print_websearch_result(record, args)
     if args.retry is not None:
-        wish_id = int(args.retry)
-        api_request(server, f"/api/wishes/{wish_id}/retry", method="POST", payload={})
-        wish = _wait_wish(server, wish_id, timeout=float(args.timeout))
-        return _print_wish_result(wish, args)
+        search_id = int(args.retry)
+        api_request(server, f"/api/websearch/{search_id}/retry", method="POST", payload={})
+        record = _wait_websearch(server, search_id, timeout=float(args.timeout))
+        return _print_websearch_result(record, args)
     if args.status is not None:
-        wish = api_get(server, f"/api/wishes/{int(args.status)}")["wish"]
-        if not args.no_wait and wish.get("status") in ("pending", "searching"):
-            wish = _wait_wish(server, int(args.status), timeout=float(args.timeout))
-        return _print_wish_result(wish, args)
+        record = api_get(server, f"/api/websearch/{int(args.status)}")["search"]
+        if not args.no_wait and record.get("status") in ("pending", "searching"):
+            record = _wait_websearch(server, int(args.status), timeout=float(args.timeout))
+        return _print_websearch_result(record, args)
     query = " ".join(args.keyword).strip()
     if not query:
-        warn(red("✗ 请填写想要的软件名称，例如：lumen wish Zotero"))
-        say(dim("  也可以：lumen wish --list 查看许愿记录"))
+        warn(red("✗ 请填写要搜索的软件名称，例如：lumen websearch Zotero"))
+        say(dim("  也可以：lumen websearch --list 查看搜索记录"))
         return 2
     payload = {"query": query, "url": args.url or "", "note": args.note or "", "client_id": client_id()}
-    res = api_request(server, "/api/wishes", method="POST", payload=payload)
+    res = api_request(server, "/api/websearch", method="POST", payload=payload)
     if args.json and args.no_wait:
         say(json.dumps(res, ensure_ascii=False, indent=2))
         return 0
-    wish = res.get("wish") or {}
+    record = res.get("search") or {}
     if res.get("message"):
         say(dim(str(res["message"])))
     if args.no_wait:
-        wid = wish.get("id")
-        say(f"许愿编号 #{wid}，稍后查看：lumen wish --status {wid}")
+        sid = record.get("id")
+        say(f"搜索编号 #{sid}，稍后查看：lumen websearch --status {sid}")
         return 0
-    if not wish.get("id"):
-        warn(red("✗ 服务端未返回许愿编号"))
+    if not record.get("id"):
+        warn(red("✗ 服务端未返回搜索编号"))
         return 1
-    wish = _wait_wish(server, int(wish["id"]), timeout=float(args.timeout))
-    return _print_wish_result(wish, args)
+    record = _wait_websearch(server, int(record["id"]), timeout=float(args.timeout))
+    return _print_websearch_result(record, args)
 
 
 def cmd_show(args: argparse.Namespace) -> int:
@@ -1510,7 +1510,7 @@ def cmd_install(args: argparse.Namespace) -> int:
     except ApiError as exc:
         if "未找到" in str(exc):
             warn(red(f"✗ {exc}"))
-            say(dim(f"  目录里还没有这款软件？可以许个愿，让平台去全网搜索并自动收录：{bold('lumen wish ' + args.slug)}"))
+            say(dim(f"  目录里还没有这款软件？可以触发全网搜索，找到后自动收录：{bold('lumen websearch ' + args.slug)}"))
             return 1
         raise
     app = data["app"]
@@ -1706,7 +1706,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="lumen",
         description="Lumen Store — Linux 软件下载、校验与自动安装客户端",
-        epilog="示例：\n  lumen list\n  lumen search browser\n  lumen show obsidian\n  lumen install obsidian --dry-run\n  lumen install obsidian\n  lumen wish Zotero\n  lumen wish --list\n  lumen doctor\n  lumen sync --wait",
+        epilog="示例：\n  lumen list\n  lumen search browser\n  lumen show obsidian\n  lumen install obsidian --dry-run\n  lumen install obsidian\n  lumen websearch Zotero\n  lumen websearch --list\n  lumen doctor\n  lumen sync --wait",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"lumen {VERSION}")
@@ -1749,20 +1749,20 @@ def build_parser() -> argparse.ArgumentParser:
     p_sync.add_argument("--wait", action="store_true", help="等待同步完成后输出摘要")
     p_sync.set_defaults(func=cmd_sync)
 
-    p_wish = sub.add_parser("wish", parents=[common], help="许愿池：目录里没有的软件，全网搜索并自动导入")
-    p_wish.add_argument("keyword", nargs="*", help="软件名称或描述，例如 Zotero、飞书")
-    p_wish.add_argument("--url", default=None, help="可选：GitHub 仓库 / Flathub 页面 / 安装包直链")
-    p_wish.add_argument("--note", default=None, help="可选：备注（版本、用途等）")
-    p_wish.add_argument("--list", action="store_true", help="查看全部许愿记录")
-    p_wish.add_argument("--status", type=int, default=None, metavar="ID", help="查看某条许愿的处理结果")
-    p_wish.add_argument("--retry", type=int, default=None, metavar="ID", help="重新搜索某条许愿")
-    p_wish.add_argument("--resolve", type=int, default=None, metavar="ID", help="确认并导入某条许愿的候选")
-    p_wish.add_argument("--pick", type=int, default=0, metavar="N", help="配合 --resolve：选择候选序号（默认 0）")
-    p_wish.add_argument("--dismiss", type=int, default=None, metavar="ID", help="忽略某条许愿")
-    p_wish.add_argument("--timeout", type=float, default=90.0, metavar="SEC", help="等待搜索 / 导入的最长秒数（默认 90）")
-    p_wish.add_argument("--no-wait", action="store_true", help="提交后立即返回，不等待搜索结果")
-    p_wish.add_argument("--json", action="store_true", help="输出 JSON")
-    p_wish.set_defaults(func=cmd_wish)
+    p_ws = sub.add_parser("websearch", parents=[common], help="全网搜索：目录里没有的软件，去 GitHub / Flathub 搜索并自动导入")
+    p_ws.add_argument("keyword", nargs="*", help="软件名称或描述，例如 Zotero、飞书")
+    p_ws.add_argument("--url", default=None, help="可选：GitHub 仓库 / Flathub 页面 / 安装包直链")
+    p_ws.add_argument("--note", default=None, help="可选：备注（版本、用途等）")
+    p_ws.add_argument("--list", action="store_true", help="查看全部搜索记录")
+    p_ws.add_argument("--status", type=int, default=None, metavar="ID", help="查看某条搜索的处理结果")
+    p_ws.add_argument("--retry", type=int, default=None, metavar="ID", help="重新搜索")
+    p_ws.add_argument("--resolve", type=int, default=None, metavar="ID", help="确认并导入某条搜索的候选")
+    p_ws.add_argument("--pick", type=int, default=0, metavar="N", help="配合 --resolve：选择候选序号（默认 0）")
+    p_ws.add_argument("--dismiss", type=int, default=None, metavar="ID", help="忽略某条搜索记录")
+    p_ws.add_argument("--timeout", type=float, default=90.0, metavar="SEC", help="等待搜索 / 导入的最长秒数（默认 90）")
+    p_ws.add_argument("--no-wait", action="store_true", help="提交后立即返回，不等待搜索结果")
+    p_ws.add_argument("--json", action="store_true", help="输出 JSON")
+    p_ws.set_defaults(func=cmd_websearch)
 
     return parser
 

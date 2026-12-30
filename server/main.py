@@ -11,7 +11,7 @@ from .api import AppContext, create_server
 from .config import Config
 from .database import Database
 from .sync import SyncManager
-from .wishes import WishManager
+from .websearch import WebSearchManager
 
 
 def build_context(config: Config | None = None) -> AppContext:
@@ -21,8 +21,8 @@ def build_context(config: Config | None = None) -> AppContext:
     db = Database(cfg.db_path)
     db.init()
     sync = SyncManager(cfg, db)
-    wishes = WishManager(cfg, db, sync)
-    return AppContext(config=cfg, db=db, sync=sync, wishes=wishes)
+    websearch = WebSearchManager(cfg, db, sync)
+    return AppContext(config=cfg, db=db, sync=sync, websearch=websearch)
 
 
 def main(argv: list[str] | None = None) -> int:

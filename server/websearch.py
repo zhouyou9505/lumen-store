@@ -1,17 +1,12 @@
-"""Wish fulfilment ("许愿池"): ask for software that is not in the catalogue yet.
+"""全网搜索（Web search）：为目录里没有的软件，实时去 GitHub / Flathub 找官方 Linux 安装包。
 
 Flow:
-1. A wish is stored in SQLite (so it survives restarts and is visible to the
-   management UI / CLI / API).
-2. A background worker checks the local catalogue, then searches Flathub and
-   GitHub for matching projects.
-3. A confident match (Linux packages available) is imported into the live
-   catalogue and synced immediately; otherwise the candidates are stored for a
-   human to confirm with one click.
+1. 搜索记录落库到 SQLite（web_searches 表），供网页、CLI、API 与本地抓取任务读取。
+2. 后台任务先查本地目录，再并行搜索 Flathub 与 GitHub，并对候选评分。
+3. 高置信度且确有 Linux 安装包的项目直接导入资源库并立即同步；其余保存候选，供用户在弹窗里一键确认，
+   或由本地任务（scripts/search_digest.py）整理后补进 server/catalog.py。
 
-No LLM / API key is required: search uses the public Flathub and GitHub APIs,
-and the final data (version, download links, checksums) still comes from the
-normal sync pipeline.
+不依赖任何 LLM：搜索走 Flathub / GitHub 公开接口，最终版本、下载链接与校验和仍来自常规同步流程。
 """
 from __future__ import annotations
 
@@ -31,7 +26,7 @@ from .database import Database
 from .sync import SyncManager
 from .util import clean_text
 
-WISH_CATEGORY = "网友许愿"
+IMPORT_CATEGORY = "全网搜索"
 STATUS_LABELS = {
     "pending": "排队中",
     "searching": "搜索 / 导入中",
@@ -107,19 +102,19 @@ def _norm(text: Any) -> str:
 def _slugify(text: str) -> str:
     slug = _SLUG_CLEAN.sub("-", str(text or "").lower()).strip("-")
     slug = re.sub(r"-{2,}", "-", slug)[:48].strip("-")
-    return slug or "wish-app"
+    return slug or "web-app"
 
 
 def _accent_for(text: str) -> str:
     return _ACCENTS[sum(ord(ch) for ch in text) % len(_ACCENTS)]
 
 
-class WishManager:
+class WebSearchManager:
     def __init__(self, config: Config, db: Database, sync: SyncManager):
         self.config = config
         self.db = db
         self.sync = sync
-        self._executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="lumen-wish")
+        self._executor = ThreadPoolExecutor(max_workers=3, thread_name_prefix="lumen-websearch")
         self._rate_lock = threading.Lock()
         self._recent_submits: dict[str, list[float]] = {}
 
@@ -136,50 +131,51 @@ class WishManager:
             return True
 
     def submit(self, query: str, url: str = "", note: str = "", client_id: str = "") -> tuple[dict[str, Any], bool]:
-        """Create a wish and start searching in the background. Returns (wish, created)."""
+        """Create a search record and start searching in the background. Returns (record, created)."""
         query = clean_text(query, 80) or ""
         url = clean_text(url, 500) or ""
         note = clean_text(note, 300) or ""
         client_id = clean_text(client_id, 80) or ""
-        existing = self.db.find_open_wish(query)
+        existing = self.db.find_open_web_search(query)
         if existing:
             return self.serialize(existing), False
-        wish = self.db.create_wish(query, url=url, note=note, client_id=client_id)
-        self._executor.submit(self._process, int(wish["id"]))
-        return self.serialize(wish), True
+        record = self.db.create_web_search(query, url=url, note=note, client_id=client_id)
+        self._executor.submit(self._process, int(record["id"]))
+        return self.serialize(record), True
 
-    def list(self, status: str = "", limit: int = 50) -> list[dict[str, Any]]:
-        return [self.serialize(row) for row in self.db.list_wishes(status=status, limit=limit)]
+    def list(self, status: str = "", limit: int = 50, since: str = "") -> list[dict[str, Any]]:
+        rows = self.db.list_web_searches(status=status, limit=limit, since=since)
+        return [self.serialize(row) for row in rows]
 
-    def get(self, wish_id: int) -> dict[str, Any]:
-        row = self.db.get_wish(wish_id)
+    def get(self, search_id: int) -> dict[str, Any]:
+        row = self.db.get_web_search(search_id)
         if row is None:
-            raise KeyError(wish_id)
+            raise KeyError(search_id)
         return self.serialize(row)
 
-    def retry(self, wish_id: int) -> dict[str, Any]:
-        row = self.db.get_wish(wish_id)
+    def retry(self, search_id: int) -> dict[str, Any]:
+        row = self.db.get_web_search(search_id)
         if row is None:
-            raise KeyError(wish_id)
-        self.db.update_wish(wish_id, status="pending", message="已重新加入搜索队列…", candidates=[])
-        self._executor.submit(self._process, wish_id)
-        return self.get(wish_id)
+            raise KeyError(search_id)
+        self.db.update_web_search(search_id, status="pending", message="已重新加入搜索队列…", candidates=[])
+        self._executor.submit(self._process, search_id)
+        return self.get(search_id)
 
-    def dismiss(self, wish_id: int) -> dict[str, Any]:
-        row = self.db.get_wish(wish_id)
+    def dismiss(self, search_id: int) -> dict[str, Any]:
+        row = self.db.get_web_search(search_id)
         if row is None:
-            raise KeyError(wish_id)
-        self.db.update_wish(wish_id, status="dismissed", message="已忽略该许愿")
-        return self.get(wish_id)
+            raise KeyError(search_id)
+        self.db.update_web_search(search_id, status="dismissed", message="已忽略该搜索记录")
+        return self.get(search_id)
 
-    def resolve(self, wish_id: int, payload: dict[str, Any] | None = None) -> dict[str, Any]:
+    def resolve(self, search_id: int, payload: dict[str, Any] | None = None) -> dict[str, Any]:
         """Confirm a candidate (or manual URL/repo) and import it in the background."""
-        row = self.db.get_wish(wish_id)
+        row = self.db.get_web_search(search_id)
         if row is None:
-            raise KeyError(wish_id)
-        self.db.update_wish(wish_id, status="searching", message="正在导入并同步最新资源…")
-        self._executor.submit(self._apply_resolution, wish_id, dict(payload or {}))
-        return self.get(wish_id)
+            raise KeyError(search_id)
+        self.db.update_web_search(search_id, status="searching", message="正在导入并同步最新资源…")
+        self._executor.submit(self._apply_resolution, search_id, dict(payload or {}))
+        return self.get(search_id)
 
     # ───────────────────────────── serialization ─────────────────────────────
     def serialize(self, row: dict[str, Any]) -> dict[str, Any]:
@@ -206,31 +202,31 @@ class WishManager:
         }
 
     # ───────────────────────────── worker: search ─────────────────────────────
-    def _process(self, wish_id: int) -> None:
-        row = self.db.get_wish(wish_id)
+    def _process(self, search_id: int) -> None:
+        row = self.db.get_web_search(search_id)
         if row is None or row["status"] == "dismissed":
             return
-        self.db.update_wish(wish_id, status="searching", message="正在全网搜索匹配的软件…")
+        self.db.update_web_search(search_id, status="searching", message="正在全网搜索匹配的软件…")
         try:
             outcome = self._search(row)
-        except Exception as exc:  # noqa: BLE001 - a failed wish must never crash the process
-            self.db.update_wish(wish_id, status="failed", message=f"搜索失败：{clean_text(str(exc), 240)}")
+        except Exception as exc:  # noqa: BLE001 - a failed search must never crash the process
+            self.db.update_web_search(search_id, status="failed", message=f"搜索失败：{clean_text(str(exc), 240)}")
             return
         if outcome["kind"] == "exists":
-            self.db.update_wish(wish_id, status="exists", resolved_slug=outcome["slug"],
+            self.db.update_web_search(search_id, status="exists", resolved_slug=outcome["slug"],
                                 message=f"平台已收录「{outcome['name']}」，可以直接安装：lumen install {outcome['slug']}")
         elif outcome["kind"] == "import":
-            self._import_candidate(wish_id, outcome["candidate"])
+            self._import_candidate(search_id, outcome["candidate"])
         elif outcome["kind"] == "candidates":
-            self.db.update_wish(wish_id, status="candidates", candidates=outcome["candidates"],
+            self.db.update_web_search(search_id, status="candidates", candidates=outcome["candidates"],
                                 message=f"全网找到 {len(outcome['candidates'])} 个候选，请确认要导入哪一个")
         else:
-            self.db.update_wish(wish_id, status="not_found", candidates=outcome.get("candidates") or [],
+            self.db.update_web_search(search_id, status="not_found", candidates=outcome.get("candidates") or [],
                                 message="没有找到带 Linux 安装包的匹配项目，可以补充官网 / GitHub 仓库 / 安装包直链后重试")
 
-    def _search(self, wish: dict[str, Any]) -> dict[str, Any]:
-        query = str(wish["query"])
-        hint_url = str(wish.get("url") or "")
+    def _search(self, record: dict[str, Any]) -> dict[str, Any]:
+        query = str(record["query"])
+        hint_url = str(record.get("url") or "")
         if hint_url:
             parsed = self._parse_url_hint(hint_url)
             if parsed["kind"] == "github":
@@ -249,7 +245,7 @@ class WishManager:
         local = self._match_local(query)
         if local:
             return {"kind": "exists", "slug": local["slug"], "name": local["name"]}
-        if not self.config.wish_search:
+        if not self.config.web_search:
             return {"kind": "not_found", "candidates": []}
 
         terms = self._search_terms(query)
@@ -488,8 +484,8 @@ class WishManager:
             "version": info.get("version") or "", "score": 1.0, "match": "strong", "manual": True,
         }
 
-    def _apply_resolution(self, wish_id: int, payload: dict[str, Any]) -> None:
-        row = self.db.get_wish(wish_id)
+    def _apply_resolution(self, search_id: int, payload: dict[str, Any]) -> None:
+        row = self.db.get_web_search(search_id)
         if row is None:
             return
         try:
@@ -508,7 +504,7 @@ class WishManager:
                     cand = {"source": "direct", "ref": parsed["ref"], "name": str(row["query"]), "url": parsed["ref"]}
                 else:
                     raise ValueError("只支持 GitHub 仓库、Flathub 应用页或安装包直链")
-                self._import_candidate(wish_id, cand)
+                self._import_candidate(search_id, cand)
                 return
             source = str(payload.get("source") or "").strip()
             ref = str(payload.get("ref") or "").strip()
@@ -536,9 +532,9 @@ class WishManager:
                     chosen = candidates[int(idx)]
                 except (IndexError, ValueError, TypeError):
                     raise ValueError("候选序号无效") from None
-            self._import_candidate(wish_id, chosen)
+            self._import_candidate(search_id, chosen)
         except Exception as exc:  # noqa: BLE001
-            self.db.update_wish(wish_id, status="failed", message=f"导入失败：{clean_text(str(exc), 240)}")
+            self.db.update_web_search(search_id, status="failed", message=f"导入失败：{clean_text(str(exc), 240)}")
 
     def _unique_slug(self, base: str) -> str:
         slug = _slugify(base)
@@ -554,10 +550,10 @@ class WishManager:
             n += 1
         return candidate
 
-    def _import_candidate(self, wish_id: int, cand: dict[str, Any]) -> None:
+    def _import_candidate(self, search_id: int, cand: dict[str, Any]) -> None:
         source = cand.get("source")
         ref = str(cand.get("ref") or "").strip()
-        row = self.db.get_wish(wish_id)
+        row = self.db.get_web_search(search_id)
         query = str(row["query"]) if row else ""
         # 同一个上游项目（仓库 / Flathub 应用）已经收录过：直接指向已有条目
         if source in ("github", "flathub") and ref:
@@ -570,8 +566,8 @@ class WishManager:
             finally:
                 conn.close()
             if existing:
-                self.db.update_wish(
-                    wish_id, status="exists", resolved_slug=existing["slug"], candidates=[],
+                self.db.update_web_search(
+                    search_id, status="exists", resolved_slug=existing["slug"], candidates=[],
                     message=f"平台已收录「{existing['name']}」（{existing['slug']}），无需重复导入",
                 )
                 return
@@ -586,18 +582,18 @@ class WishManager:
             base = re.sub(r"[-_.](amd64|x86_64|arm64|aarch64|linux)$", "", base, flags=re.I)
             slug = self._unique_slug(base or name)
             item = {
-                "slug": slug, "name": name[:80], "category": WISH_CATEGORY,
+                "slug": slug, "name": name[:80], "category": IMPORT_CATEGORY,
                 "source": "direct", "source_ref": url, "publisher": sources._url_basename(url)[:80],  # noqa: SLF001
                 "license": "", "accent": _accent_for(name),
                 "homepage": url, "icon_url": None,
-                "summary": "网友许愿提交的安装包直链",
-                "description": f"该应用由网友在许愿池中提交（直接提供安装包链接）后导入 Lumen。"
+                "summary": "全网搜索中提交的安装包直链",
+                "description": f"该应用来自全网搜索中提交的安装包直链，已导入 Lumen。"
                                f"直链来源不会自动跟踪版本更新，最新链接：{url}",
             }
         elif source == "flathub":
             slug = self._unique_slug(ref.split(".")[-1] or cand.get("name") or query)
             item = {
-                "slug": slug, "name": str(cand.get("name") or ref)[:80], "category": WISH_CATEGORY,
+                "slug": slug, "name": str(cand.get("name") or ref)[:80], "category": IMPORT_CATEGORY,
                 "source": "flathub", "source_ref": ref,
                 "publisher": str(cand.get("publisher") or "")[:120], "license": "",
                 "accent": _accent_for(str(cand.get("name") or ref)),
@@ -605,7 +601,7 @@ class WishManager:
                 "icon_url": cand.get("icon") or None,
                 "summary": clean_text(cand.get("summary") or f"{cand.get('name') or ref}（Flathub）", 120),
                 "description": clean_text(
-                    f"{cand.get('summary') or ''}\n\n该应用由网友在许愿池许愿后，经全网搜索（Flathub）自动收录。"
+                    f"{cand.get('summary') or ''}\n\n该应用由全网搜索（Flathub）自动收录。"
                     f"版本与安装包由 Flathub 官方仓库实时提供。", 1000),
             }
         elif source == "github":
@@ -615,7 +611,7 @@ class WishManager:
             slug = self._unique_slug(repo_name)
             name = str(cand.get("name") or repo_name)[:80]
             item = {
-                "slug": slug, "name": name, "category": WISH_CATEGORY,
+                "slug": slug, "name": name, "category": IMPORT_CATEGORY,
                 "source": "github", "source_ref": ref,
                 "publisher": str(cand.get("publisher") or owner)[:120],
                 "license": str(cand.get("license") or "")[:60],
@@ -624,7 +620,7 @@ class WishManager:
                 "icon_url": cand.get("icon") or f"https://github.com/{owner}.png?size=128",
                 "summary": clean_text(cand.get("summary") or f"{name}（GitHub Releases）", 120),
                 "description": clean_text(
-                    f"{cand.get('summary') or ''}\n\n该应用由网友在许愿池许愿后，经全网搜索（GitHub）自动收录。"
+                    f"{cand.get('summary') or ''}\n\n该应用由全网搜索（GitHub）自动收录。"
                     f"版本与安装包来自仓库 {ref} 的 Releases。", 1000),
             }
         else:
@@ -633,19 +629,19 @@ class WishManager:
         created = self.db.import_app(item)
         slug = item["slug"]
         if not created:
-            self.db.update_wish(wish_id, status="exists", resolved_slug=slug,
+            self.db.update_web_search(search_id, status="exists", resolved_slug=slug,
                                 message=f"「{item['name']}」已在平台目录中（{slug}），无需重复导入")
             return
         try:
             outcome = self.sync.sync_slug(slug)
             resources = int(outcome.get("resources") or 0)
             version = outcome.get("version") or item["name"]
-            self.db.update_wish(
-                wish_id, status="imported", resolved_slug=slug, candidates=[],
+            self.db.update_web_search(
+                search_id, status="imported", resolved_slug=slug, candidates=[],
                 message=f"已导入「{item['name']}」{version}，同步到 {resources} 个下载资源，可以直接安装：lumen install {slug}",
             )
         except Exception as exc:  # noqa: BLE001 - keep the app, report the sync issue
-            self.db.update_wish(
-                wish_id, status="imported", resolved_slug=slug, candidates=[],
+            self.db.update_web_search(
+                search_id, status="imported", resolved_slug=slug, candidates=[],
                 message=f"已导入「{item['name']}」，但首次同步失败：{clean_text(str(exc), 160)}（后台同步会继续重试）",
             )

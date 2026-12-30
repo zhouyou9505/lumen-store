@@ -111,7 +111,7 @@ CREATE TABLE IF NOT EXISTS install_events (
 );
 CREATE INDEX IF NOT EXISTS idx_events_created ON install_events(created_at);
 
-CREATE TABLE IF NOT EXISTS wishes (
+CREATE TABLE IF NOT EXISTS web_searches (
     id INTEGER PRIMARY KEY AUTOINCREMENT,
     query TEXT NOT NULL,
     url TEXT NOT NULL DEFAULT '',
@@ -124,7 +124,7 @@ CREATE TABLE IF NOT EXISTS wishes (
     created_at TEXT NOT NULL,
     updated_at TEXT NOT NULL
 );
-CREATE INDEX IF NOT EXISTS idx_wishes_status ON wishes(status, created_at);
+CREATE INDEX IF NOT EXISTS idx_web_searches_status ON web_searches(status, created_at);
 """
 
 
@@ -156,7 +156,15 @@ class Database:
     def init(self) -> None:
         with self.tx() as conn:
             conn.execute("PRAGMA journal_mode = WAL")
+            # 兼容早期版本：把旧的 wishes 表迁移为 web_searches（历史搜索记录不丢）
+            old = {r["name"] for r in conn.execute(
+                "SELECT name FROM sqlite_master WHERE type='table' AND name IN ('wishes', 'web_searches')"
+            ).fetchall()}
+            if "wishes" in old and "web_searches" not in old:
+                conn.execute("ALTER TABLE wishes RENAME TO web_searches")
+                conn.execute("DROP INDEX IF EXISTS idx_wishes_status")
             conn.executescript(SCHEMA)
+            conn.execute("UPDATE apps SET category = '全网搜索' WHERE category = '网友许愿'")
             # Run crash recovery: anything left "running" from a previous process is stale.
             conn.execute(
                 "UPDATE sync_runs SET status='aborted', finished_at=COALESCE(finished_at, ?), "
@@ -369,7 +377,7 @@ class Database:
         return row["finished_at"] if row else None
 
     def import_app(self, item: dict[str, Any]) -> bool:
-        """Insert a wish-imported app into the live catalogue.
+        """Insert a web-search-imported app into the live catalogue.
 
         Returns False when the slug already exists (nothing is overwritten).
         """
@@ -387,67 +395,67 @@ class Database:
                 """,
                 (
                     item["slug"], item["name"], item.get("summary", ""), item.get("description", ""),
-                    item.get("homepage", ""), item.get("icon_url"), item.get("category", "网友许愿"),
+                    item.get("homepage", ""), item.get("icon_url"), item.get("category", "全网搜索"),
                     item["source"], item["source_ref"], item.get("publisher", ""),
                     item.get("license", ""), item.get("accent", "#3D5AFE"), now, now,
                 ),
             )
             return True
 
-    # ───────────────────────────── wishes ─────────────────────────────
-    _WISH_FIELDS = ("status", "message", "candidates", "resolved_slug", "url", "note")
+    # ───────────────────────────── web searches ─────────────────────────────
+    _WEB_SEARCH_FIELDS = ("status", "message", "candidates", "resolved_slug", "url", "note")
 
-    def create_wish(self, query: str, url: str = "", note: str = "", client_id: str = "") -> dict[str, Any]:
+    def create_web_search(self, query: str, url: str = "", note: str = "", client_id: str = "") -> dict[str, Any]:
         now = now_iso()
         with self.tx() as conn:
             cur = conn.execute(
-                "INSERT INTO wishes (query, url, note, client_id, status, created_at, updated_at) "
+                "INSERT INTO web_searches (query, url, note, client_id, status, created_at, updated_at) "
                 "VALUES (?, ?, ?, ?, 'pending', ?, ?)",
                 (query, url, note, client_id, now, now),
             )
-            wish_id = int(cur.lastrowid)
-        wish = self.get_wish(wish_id)
-        assert wish is not None
-        return wish
+            search_id = int(cur.lastrowid)
+        row = self.get_web_search(search_id)
+        assert row is not None
+        return row
 
-    def get_wish(self, wish_id: int) -> dict[str, Any] | None:
+    def get_web_search(self, search_id: int) -> dict[str, Any] | None:
         conn = self.connect()
         try:
             row = conn.execute(
-                "SELECT w.*, a.name AS resolved_name FROM wishes w "
+                "SELECT w.*, a.name AS resolved_name FROM web_searches w "
                 "LEFT JOIN apps a ON a.slug = w.resolved_slug WHERE w.id = ?",
-                (int(wish_id),),
+                (int(search_id),),
             ).fetchone()
         finally:
             conn.close()
         return dict(row) if row else None
 
-    def list_wishes(self, status: str = "", limit: int = 50) -> list[dict[str, Any]]:
+    def list_web_searches(self, status: str = "", limit: int = 50, since: str = "") -> list[dict[str, Any]]:
+        where = ["1=1"]
+        params: list[Any] = []
+        if status:
+            where.append("w.status = ?")
+            params.append(status)
+        if since:
+            where.append("w.created_at >= ?")
+            params.append(since)
         conn = self.connect()
         try:
-            if status:
-                rows = conn.execute(
-                    "SELECT w.*, a.name AS resolved_name FROM wishes w "
-                    "LEFT JOIN apps a ON a.slug = w.resolved_slug "
-                    "WHERE w.status = ? ORDER BY w.id DESC LIMIT ?",
-                    (status, int(limit)),
-                ).fetchall()
-            else:
-                rows = conn.execute(
-                    "SELECT w.*, a.name AS resolved_name FROM wishes w "
-                    "LEFT JOIN apps a ON a.slug = w.resolved_slug "
-                    "ORDER BY w.id DESC LIMIT ?",
-                    (int(limit),),
-                ).fetchall()
+            rows = conn.execute(
+                "SELECT w.*, a.name AS resolved_name FROM web_searches w "
+                "LEFT JOIN apps a ON a.slug = w.resolved_slug "
+                f"WHERE {' AND '.join(where)} ORDER BY w.id DESC LIMIT ?",
+                (*params, int(limit)),
+            ).fetchall()
         finally:
             conn.close()
         return [dict(r) for r in rows]
 
-    def find_open_wish(self, query: str) -> dict[str, Any] | None:
+    def find_open_web_search(self, query: str) -> dict[str, Any] | None:
         conn = self.connect()
         try:
             row = conn.execute(
-                "SELECT w.*, a.name AS resolved_name FROM wishes w "
+                "SELECT w.*, a.name AS resolved_name FROM web_searches w "
                 "LEFT JOIN apps a ON a.slug = w.resolved_slug "
                 "WHERE lower(w.query) = lower(?) AND w.status IN ('pending', 'searching', 'candidates') "
                 "ORDER BY w.id DESC LIMIT 1",
@@ -457,28 +465,28 @@ class Database:
             conn.close()
         return dict(row) if row else None
 
-    def update_wish(self, wish_id: int, **fields: Any) -> dict[str, Any] | None:
+    def update_web_search(self, search_id: int, **fields: Any) -> dict[str, Any] | None:
         updates: list[str] = []
         params: list[Any] = []
         for key, value in fields.items():
-            if key not in self._WISH_FIELDS:
+            if key not in self._WEB_SEARCH_FIELDS:
                 continue
             if key == "candidates" and not isinstance(value, str):
                 value = json.dumps(value, ensure_ascii=False)
             updates.append(f"{key} = ?")
             params.append(value)
         if not updates:
-            return self.get_wish(wish_id)
+            return self.get_web_search(search_id)
         updates.append("updated_at = ?")
-        params.extend([now_iso(), int(wish_id)])
+        params.extend([now_iso(), int(search_id)])
         with self.tx() as conn:
-            conn.execute(f"UPDATE wishes SET {', '.join(updates)} WHERE id = ?", params)
-        return self.get_wish(wish_id)
+            conn.execute(f"UPDATE web_searches SET {', '.join(updates)} WHERE id = ?", params)
+        return self.get_web_search(search_id)
 
-    def wish_stats(self) -> dict[str, int]:
+    def web_search_stats(self) -> dict[str, int]:
         conn = self.connect()
         try:
-            rows = conn.execute("SELECT status, COUNT(*) AS n FROM wishes GROUP BY status").fetchall()
+            rows = conn.execute("SELECT status, COUNT(*) AS n FROM web_searches GROUP BY status").fetchall()
         finally:
             conn.close()
         counts = {r["status"]: int(r["n"]) for r in rows}

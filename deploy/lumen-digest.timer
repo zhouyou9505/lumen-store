@@ -1,0 +1,14 @@
+# Lumen Store 全网搜索汇总定时器（由 deploy/install-service.sh 安装）
+# 占位符：__APP_DIR__
+[Unit]
+Description=Lumen Store - hourly web search digest (pending catalogue additions)
+Documentation=https://zhouyou9505.github.io/lumen-store/
+
+[Timer]
+OnBootSec=5min
+OnUnitActiveSec=1h
+Persistent=true
+Unit=lumen-digest.service
+
+[Install]
+WantedBy=timers.target

@@ -12,6 +12,7 @@ set -euo pipefail
 
 APP_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
 SERVICE_NAME="lumen-store"
+TIMER_NAME="lumen-digest"
 if [ -x /usr/bin/python3 ]; then PYTHON=/usr/bin/python3; else PYTHON="$(command -v python3 || true)"; fi
 HOST="0.0.0.0"
 PORT=""
@@ -47,12 +48,18 @@ else
   SYSTEMCTL="systemctl --user"
 fi
 UNIT_FILE="$UNIT_DIR/$SERVICE_NAME.service"
+if [ "$MODE" = "system" ]; then
+  DIGEST_OUT="/var/lib/lumen-store/search-digest.md"
+else
+  DIGEST_OUT="${XDG_DATA_HOME:-$HOME/.local/share}/lumen-store/search-digest.md"
+fi
 
 if [ "$ACTION" = "uninstall" ]; then
+  $SYSTEMCTL disable --now "$TIMER_NAME.timer" 2>/dev/null || true
   $SYSTEMCTL disable --now "$SERVICE_NAME.service" 2>/dev/null || true
-  rm -f "$UNIT_FILE"
+  rm -f "$UNIT_FILE" "$UNIT_DIR/$TIMER_NAME.service" "$UNIT_DIR/$TIMER_NAME.timer"
   $SYSTEMCTL daemon-reload 2>/dev/null || true
-  echo "已卸载 $SERVICE_NAME.service（数据目录未删除：$APP_DIR/data）"
+  echo "已卸载 $SERVICE_NAME.service 与 $TIMER_NAME.timer（数据目录未删除：$APP_DIR/data）"
   exit 0
 fi
 
@@ -112,9 +119,19 @@ sed -e "s|__APP_DIR__|$APP_DIR|g" \
     "$APP_DIR/deploy/$SERVICE_NAME.service" > "$UNIT_FILE"
 echo "已写入单元文件：$UNIT_FILE"
 
+# 2.5) 全网搜索汇总定时器：每小时把新搜索记录汇总成待补充软件清单（本地任务）
+sed -e "s|__APP_DIR__|$APP_DIR|g" \
+    -e "s|__PYTHON__|$PYTHON|g" \
+    -e "s|__ENV_FILE__|$ENV_FILE|g" \
+    -e "s|__DIGEST_OUT__|$DIGEST_OUT|g" \
+    "$APP_DIR/deploy/$TIMER_NAME.service" > "$UNIT_DIR/$TIMER_NAME.service"
+sed -e "s|__APP_DIR__|$APP_DIR|g" "$APP_DIR/deploy/$TIMER_NAME.timer" > "$UNIT_DIR/$TIMER_NAME.timer"
+echo "已写入定时任务：$UNIT_DIR/$TIMER_NAME.timer → 清单输出：$DIGEST_OUT"
+
 # 3) 启动并设为开机自启
 $SYSTEMCTL daemon-reload
 $SYSTEMCTL enable --now "$SERVICE_NAME.service"
+$SYSTEMCTL enable --now "$TIMER_NAME.timer" 2>/dev/null || echo "提示：未能启用 $TIMER_NAME.timer，可手动运行 python3 scripts/search_digest.py"
 if [ "$MODE" = "user" ]; then
   # 未登录时也保持运行（需要 polkit 授权，失败不影响已启动的服务）
   loginctl enable-linger "$USER" 2>/dev/null || echo "提示：未能开启 linger，注销后服务可能停止；可运行 sudo loginctl enable-linger $USER"
@@ -129,3 +146,4 @@ echo "  查看日志：journalctl ${MODE/user/--user} -u $SERVICE_NAME -f"
 echo "  重启服务：$SYSTEMCTL restart $SERVICE_NAME"
 echo "  手动同步：curl -X POST http://127.0.0.1:${PORT:-8787}/api/sync"
 echo "  管理端  ：http://127.0.0.1:${PORT:-8787}"
+echo "  搜索清单：$DIGEST_OUT（每小时刷新，也可手动执行 python3 scripts/search_digest.py）"

@@ -22,7 +22,7 @@ from .config import Config
 from .database import Database
 from .sync import SyncManager
 from .util import clean_text, now_iso, to_iso, utcnow
-from .wishes import WishManager
+from .websearch import WebSearchManager
 
 KIND_ORDER = ("deb", "rpm", "pkg", "appimage", "flatpak", "archive", "other")
 CATEGORY_ORDER = list(dict.fromkeys(item["category"] for item in CATALOG))
@@ -36,7 +36,7 @@ class AppContext:
     config: Config
     db: Database
     sync: SyncManager
-    wishes: WishManager
+    websearch: WebSearchManager
 
 
 # ───────────────────────────── query helpers ─────────────────────────────
@@ -258,7 +258,7 @@ class Api:
             "sync": self.ctx.sync.state(),
             "last_sync": _run_to_dict(last_run) if last_run else None,
             "sources": list(sources.values()),
-            "wishes": self.ctx.db.wish_stats(),
+            "websearch": self.ctx.db.web_search_stats(),
             "install_bootstrap": "curl -fsSL <server>/install.sh | bash",
         }
 
@@ -517,7 +517,7 @@ class Api:
         if required and (admin_token or "").strip() != required:
             raise ApiError(401, "unauthorized", "需要有效的管理令牌才能触发同步")
         trigger = str(payload.get("trigger") or "manual")[:24]
-        if trigger not in ("manual", "schedule", "startup", "wish"):
+        if trigger not in ("manual", "schedule", "startup", "websearch"):
             trigger = "manual"
         started = self.ctx.sync.trigger(trigger)
         self.ctx.sync.state()  # noqa: B018 - ensure state thread-safe snapshot
@@ -551,26 +551,28 @@ class Api:
         event = self.ctx.db.record_install_event(payload)
         return 201, {"ok": True, "event": event}
 
-    # ── wishes (许愿池) ──
-    def wishes_list(self, qs: dict[str, list[str]]) -> dict[str, Any]:
+    # ── web search (全网搜索) ──
+    def web_search_list(self, qs: dict[str, list[str]]) -> dict[str, Any]:
         status = _first(qs, "status")[:20]
+        since = _first(qs, "since")[:32]
         limit = _int_param(qs, "limit", 50, 1, 200)
         if status and status not in ("pending", "searching", "exists", "imported", "candidates",
                                      "not_found", "failed", "dismissed"):
             status = ""
+        stats = self.ctx.db.web_search_stats()
         return {
-            "items": self.ctx.wishes.list(status=status, limit=limit),
-            "total": self.ctx.db.wish_stats()["total"],
-            "stats": self.ctx.db.wish_stats(),
+            "items": self.ctx.websearch.list(status=status, limit=limit, since=since),
+            "total": stats["total"],
+            "stats": stats,
         }
 
-    def wish_detail(self, wish_id: int) -> dict[str, Any]:
+    def web_search_detail(self, search_id: int) -> dict[str, Any]:
         try:
-            return {"wish": self.ctx.wishes.get(wish_id)}
+            return {"search": self.ctx.websearch.get(search_id)}
         except KeyError:
-            raise ApiError(404, "wish_not_found", "未找到该许愿记录") from None
+            raise ApiError(404, "websearch_not_found", "未找到该搜索记录") from None
 
-    def wish_create(self, payload: dict[str, Any], client_ip: str = "") -> tuple[int, dict[str, Any]]:
+    def web_search_create(self, payload: dict[str, Any], client_ip: str = "") -> tuple[int, dict[str, Any]]:
         if not isinstance(payload, dict):
             raise ApiError(400, "bad_request", "请求体必须是 JSON 对象")
         for key in ("query", "url", "note", "client_id"):
@@ -582,22 +584,22 @@ class Api:
         note = clean_text(payload.get("note"), 300) or ""
         client_id = clean_text(payload.get("client_id"), 80) or ""
         if len(query) < 1:
-            raise ApiError(400, "bad_request", "请填写想要的软件名称或描述")
+            raise ApiError(400, "bad_request", "请填写要搜索的软件名称或描述")
         if url and not (url.startswith(("http://", "https://"))
                         or re.fullmatch(r"[A-Za-z0-9_.-]+/[A-Za-z0-9_.-]+", url)
                         or re.fullmatch(r"[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)+", url)):
             raise ApiError(400, "bad_request", "链接格式不正确：请填写 GitHub 仓库、Flathub 应用页或安装包直链")
         key = client_id or client_ip or "anonymous"
-        if not self.ctx.wishes.allow_submit(key):
-            raise ApiError(429, "too_many_wishes", "许愿太频繁了，请稍等几分钟再试")
-        wish, created = self.ctx.wishes.submit(query, url=url, note=note, client_id=client_id)
+        if not self.ctx.websearch.allow_submit(key):
+            raise ApiError(429, "too_many_searches", "全网搜索太频繁了，请稍等几分钟再试")
+        record, created = self.ctx.websearch.submit(query, url=url, note=note, client_id=client_id)
         if not created:
-            return 200, {"ok": True, "created": False, "wish": wish,
-                         "message": "已经有一条相同的许愿正在处理，直接返回结果"}
-        return 202, {"ok": True, "created": True, "wish": wish,
-                     "message": "许愿已收到，正在本地目录、Flathub 与 GitHub 搜索匹配项目"}
+            return 200, {"ok": True, "created": False, "search": record,
+                         "message": "已经有一条相同的搜索正在处理，直接返回结果"}
+        return 202, {"ok": True, "created": True, "search": record,
+                     "message": "已开始全网搜索：本地目录 → Flathub → GitHub"}
 
-    def wish_resolve(self, wish_id: int, payload: dict[str, Any]) -> dict[str, Any]:
+    def web_search_resolve(self, search_id: int, payload: dict[str, Any]) -> dict[str, Any]:
         if not isinstance(payload, dict):
             raise ApiError(400, "bad_request", "请求体必须是 JSON 对象")
         for key in ("url", "source", "ref"):
@@ -607,20 +609,20 @@ class Api:
         if payload.get("candidate_index") is not None and not isinstance(payload.get("candidate_index"), int):
             raise ApiError(400, "bad_request", "candidate_index 必须是整数")
         try:
-            wish = self.ctx.wishes.resolve(wish_id, payload)
+            record = self.ctx.websearch.resolve(search_id, payload)
         except KeyError:
-            raise ApiError(404, "wish_not_found", "未找到该许愿记录") from None
-        return {"ok": True, "wish": wish, "message": "正在导入并同步最新资源"}
+            raise ApiError(404, "websearch_not_found", "未找到该搜索记录") from None
+        return {"ok": True, "search": record, "message": "正在导入并同步最新资源"}
 
-    def wish_action(self, wish_id: int, action: str) -> dict[str, Any]:
+    def web_search_action(self, search_id: int, action: str) -> dict[str, Any]:
         try:
             if action == "retry":
-                wish = self.ctx.wishes.retry(wish_id)
+                record = self.ctx.websearch.retry(search_id)
             else:
-                wish = self.ctx.wishes.dismiss(wish_id)
+                record = self.ctx.websearch.dismiss(search_id)
         except KeyError:
-            raise ApiError(404, "wish_not_found", "未找到该许愿记录") from None
-        return {"ok": True, "wish": wish}
+            raise ApiError(404, "websearch_not_found", "未找到该搜索记录") from None
+        return {"ok": True, "search": record}
 
 
 # ───────────────────────────── HTTP layer ─────────────────────────────
@@ -760,12 +762,12 @@ class LumenHandler(BaseHTTPRequestHandler):
             if path == "/api/activity":
                 self._json(200, self.api.activity(qs), head=head)
                 return
-            if path == "/api/wishes":
-                self._json(200, self.api.wishes_list(qs), head=head)
+            if path == "/api/websearch":
+                self._json(200, self.api.web_search_list(qs), head=head)
                 return
-            m = re.fullmatch(r"/api/wishes/(\d{1,9})", path)
+            m = re.fullmatch(r"/api/websearch/(\d{1,9})", path)
             if m:
-                self._json(200, self.api.wish_detail(int(m.group(1))), head=head)
+                self._json(200, self.api.web_search_detail(int(m.group(1))), head=head)
                 return
             m = re.fullmatch(r"/api/icon/([a-z0-9][a-z0-9-]{0,63})", path)
             if m:
@@ -860,19 +862,19 @@ class LumenHandler(BaseHTTPRequestHandler):
                 status, data = self.api.record_install(payload)
                 self._json(status, data)
                 return
-            if path == "/api/wishes":
+            if path == "/api/websearch":
                 payload = self._read_json(16 * 1024)
-                status, data = self.api.wish_create(payload, client_ip=self._client_ip())
+                status, data = self.api.web_search_create(payload, client_ip=self._client_ip())
                 self._json(status, data)
                 return
-            m = re.fullmatch(r"/api/wishes/(\d{1,9})/(resolve|retry|dismiss)", path)
+            m = re.fullmatch(r"/api/websearch/(\d{1,9})/(resolve|retry|dismiss)", path)
             if m:
-                wish_id, action = int(m.group(1)), m.group(2)
+                search_id, action = int(m.group(1)), m.group(2)
                 payload = self._read_json(8 * 1024) if action == "resolve" else {}
                 if action == "resolve":
-                    self._json(200, self.api.wish_resolve(wish_id, payload))
+                    self._json(200, self.api.web_search_resolve(search_id, payload))
                 else:
-                    self._json(200, self.api.wish_action(wish_id, action))
+                    self._json(200, self.api.web_search_action(search_id, action))
                 return
             raise ApiError(404, "not_found", "接口不存在")
         except ApiError as exc:

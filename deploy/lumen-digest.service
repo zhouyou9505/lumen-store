@@ -1,0 +1,14 @@
+# Lumen Store 全网搜索汇总（本地任务）：拉取新搜索记录，生成待补充软件清单
+# 占位符：__APP_DIR__ / __PYTHON__ / __ENV_FILE__ / __DIGEST_OUT__
+[Unit]
+Description=Lumen Store - web search digest (pending catalogue additions)
+Documentation=https://zhouyou9505.github.io/lumen-store/
+After=network-online.target
+Wants=network-online.target
+
+[Service]
+Type=oneshot
+WorkingDirectory=__APP_DIR__
+Environment=LUMEN_PORT=8787
+EnvironmentFile=-__ENV_FILE__
+ExecStart=__PYTHON__ __APP_DIR__/scripts/search_digest.py --server http://127.0.0.1:${LUMEN_PORT} --out __DIGEST_OUT__

@@ -6,7 +6,7 @@
   'use strict';
 
   // ───────────────────────────── constants ─────────────────────────────
-  const ROUTES = ['explore', 'updates', 'wishes', 'resources', 'activity'];
+  const ROUTES = ['explore', 'updates', 'resources', 'activity'];
   const SOURCE_NAMES = { github: 'GitHub Releases', flathub: 'Flathub', vendor: '官方渠道', direct: '直链导入' };
   const SOURCE_SHORT = { github: 'GitHub', flathub: 'Flathub', vendor: '官方渠道', direct: '直链导入' };
   const KIND_LABELS = { deb: 'DEB', rpm: 'RPM', pkg: 'PKG', appimage: 'AppImage', flatpak: 'Flatpak', archive: '归档', other: '文件' };
@@ -18,15 +18,15 @@
   const HERO_BG = ['#D9F36F', '#CFE5FF', '#FFD8C6', '#F8E28F'];
   const UPDATE_PAGE = 8;
   const RES_PAGE_SIZE = 12;
-  const TRIGGER_LABELS = { startup: '启动时同步', schedule: '定时同步', manual: '手动同步', wish: '许愿导入' };
-  const WISH_STATUS = {
-    pending: { label: '排队中', tone: 'wait' },
-    searching: { label: '搜索 / 导入中', tone: 'run' },
+  const TRIGGER_LABELS = { startup: '启动时同步', schedule: '定时同步', manual: '手动同步', websearch: '全网搜索导入' };
+  const WS_STATUS = {
+    pending: { label: '排队中', tone: 'run' },
+    searching: { label: '全网搜索中', tone: 'run' },
     exists: { label: '平台已收录', tone: 'ok' },
-    imported: { label: '已导入平台', tone: 'ok' },
-    candidates: { label: '待确认候选', tone: 'warn' },
+    imported: { label: '已收录进资源库', tone: 'ok' },
+    candidates: { label: '待确认', tone: 'warn' },
     not_found: { label: '未找到', tone: 'muted' },
-    failed: { label: '处理失败', tone: 'err' },
+    failed: { label: '搜索失败', tone: 'err' },
     dismissed: { label: '已忽略', tone: 'muted' },
   };
   const SYNC_STATUS = {
@@ -67,7 +67,7 @@
     },
     activity: null,
     activitySeq: 0,
-    wishes: { items: [], stats: null, loaded: false, seq: 0, pollTimer: null },
+    websearch: { seq: 0, id: 0, query: '', record: null, error: '', timer: null, renderedKey: '' },
     layer: null,
     syncingRequest: false,
     viewError: false,
@@ -290,7 +290,6 @@
     if (!online) {
       setBadge('nav-resources-count', 0);
       setBadge('nav-updates-count', 0);
-      setBadge('nav-wishes-count', 0);
       const dot = byId('freshness-dot');
       if (dot) { dot.classList.remove('warn'); dot.classList.add('off'); }
       const ft = byId('freshness-text');
@@ -311,7 +310,6 @@
     const c = s.counts;
     setBadge('nav-resources-count', c.resources);
     setBadge('nav-updates-count', c.recent_updates);
-    setBadge('nav-wishes-count', s.wishes ? s.wishes.open : 0);
     $$('[data-src-count]').forEach((el) => {
       const item = (s.sources || []).find((x) => x.id === el.dataset.srcCount);
       el.textContent = item ? String(item.apps) : '—';
@@ -449,7 +447,7 @@
     state.route = route;
     closeLayer({ restoreFocus: false, silent: true });
     stopHeroTimer();
-    stopWishPoll();
+    stopWebSearchPoll();
     updateChrome();
     await loadRoute({ skeleton: true });
     if (changed) window.scrollTo({ top: 0, behavior: 'auto' });
@@ -458,7 +456,6 @@
   async function loadRoute({ skeleton = true } = {}) {
     if (state.route === 'explore') return loadExplore({ skeleton });
     if (state.route === 'updates') return loadUpdates({ skeleton });
-    if (state.route === 'wishes') return loadWishes({ skeleton });
     if (state.route === 'resources') return loadResources({ skeleton });
     if (state.route === 'activity') return loadActivity({ skeleton });
     return undefined;
@@ -467,7 +464,6 @@
   async function reloadCurrentView() {
     if (state.route === 'explore') return loadExplore({ skeleton: false });
     if (state.route === 'updates') return loadUpdates({ skeleton: false });
-    if (state.route === 'wishes') return loadWishes({ skeleton: false });
     if (state.route === 'resources') return loadResources({ skeleton: false });
     if (state.route === 'activity') return loadActivity({ skeleton: false });
     return undefined;
@@ -501,7 +497,6 @@
           <p class="eyebrow"><span class="eyebrow-line"></span>实时更新的 Linux 应用商店</p>
           <h1 class="intro-title">好软件，<span class="hl">永远最新。</span></h1>
           <p class="intro-sub">从 GitHub Releases、Flathub 与官方渠道实时抓取版本与官方下载链接，统一收进资源库，再交给客户端下载、校验并安装到本机。</p>
-          <a class="intro-wish" href="#/wishes">${icon('wish')} 没找到想要的软件？去许愿池许个愿 ${icon('arrow-right')}</a>
         </div>
         <div class="intro-metrics" aria-label="资源库概况">
           <div class="metric"><span class="metric-num" data-metric="apps">${c ? c.apps : '—'}</span><span class="metric-label">款精选应用</span></div>
@@ -1334,29 +1329,28 @@
     renderActivity();
   }
 
-  // ───────────────────────────── wishes (许愿池) ─────────────────────────────
-  function stopWishPoll() {
-    if (state.wishes.pollTimer) {
-      window.clearTimeout(state.wishes.pollTimer);
-      state.wishes.pollTimer = null;
+  // ───────────────────────────── web search (全网搜索) ─────────────────────────────
+  const ws = state.websearch;
+
+  function stopWebSearchPoll() {
+    if (ws.timer) {
+      window.clearTimeout(ws.timer);
+      ws.timer = null;
     }
   }
 
-  function scheduleWishPoll() {
-    stopWishPoll();
-    const busy = state.wishes.items.some((w) => w.status === 'pending' || w.status === 'searching');
-    if (!busy || state.route !== 'wishes') return;
-    state.wishes.pollTimer = window.setTimeout(() => {
-      if (state.route === 'wishes') loadWishes({ skeleton: false });
-    }, 1800);
+  function resetWebSearch() {
+    stopWebSearchPoll();
+    ws.seq += 1;
+    ws.id = 0; ws.query = ''; ws.record = null; ws.error = ''; ws.renderedKey = '';
   }
 
-  function wishStatusChip(status) {
-    const meta = WISH_STATUS[status] || { label: status, tone: 'muted' };
-    return `<span class="wish-status ${esc(meta.tone)}">${esc(meta.label)}</span>`;
+  function wsStatusChip(status) {
+    const meta = WS_STATUS[status] || { label: status, tone: 'muted' };
+    return `<span class="ws-status ${esc(meta.tone)}">${esc(meta.label)}</span>`;
   }
 
-  function wishCandidateHtml(wish, c, idx) {
+  function wsCandidateHtml(record, c, idx) {
     const srcLabel = c.source === 'flathub' ? 'Flathub' : (c.source === 'github' ? 'GitHub' : (SOURCE_SHORT[c.source] || c.source || '来源'));
     const meta = [];
     if (c.stars > 0) meta.push(`★ ${Number(c.stars).toLocaleString('en-US')}`);
@@ -1367,180 +1361,181 @@
     }
     if (c.verified) meta.push('已验证开发者');
     const pct = Math.round((Number(c.score) || 0) * 100);
-    return `<div class="wish-cand">
-      <div class="wish-cand-main">
-        <div class="wish-cand-title"><strong>${esc(c.name || c.ref)}</strong><span class="source-tag ${esc(c.source)}">${esc(srcLabel)}</span>${c.match === 'strong' ? '<span class="wish-cand-badge">高匹配</span>' : ''}<span class="wish-cand-score" title="匹配度">${pct}%</span></div>
-        <div class="wish-cand-sub">${esc(c.ref || '')}${meta.length ? ' · ' + esc(meta.join(' · ')) : ''}</div>
-        ${c.summary ? `<p class="wish-cand-sum">${esc(c.summary)}</p>` : ''}
+    return `<div class="ws-cand">
+      <div class="ws-cand-main">
+        <div class="ws-cand-title"><strong>${esc(c.name || c.ref)}</strong><span class="source-tag ${esc(c.source)}">${esc(srcLabel)}</span>${c.match === 'strong' ? '<span class="ws-cand-badge">高匹配</span>' : ''}<span class="ws-cand-score" title="匹配度">${pct}%</span></div>
+        <div class="ws-cand-sub">${esc(c.ref || '')}${meta.length ? ' · ' + esc(meta.join(' · ')) : ''}</div>
+        ${c.summary ? `<p class="ws-cand-sum">${esc(c.summary)}</p>` : ''}
       </div>
-      <div class="wish-cand-actions">
+      <div class="ws-cand-actions">
         ${c.url ? `<a class="icon-btn" href="${esc(c.url)}" target="_blank" rel="noopener noreferrer" title="查看项目主页" aria-label="查看 ${esc(c.name || c.ref)} 的主页">${icon('external')}</a>` : ''}
-        <button class="btn btn-dark btn-sm" type="button" data-action="wish-resolve" data-id="${wish.id}" data-index="${idx}">${icon('download')} 导入</button>
+        <button class="btn btn-dark btn-sm" type="button" data-action="ws-resolve" data-id="${record.id}" data-index="${idx}">${icon('download')} 导入</button>
       </div>
     </div>`;
   }
 
-  function wishCardHtml(w) {
-    const cands = Array.isArray(w.candidates) ? w.candidates : [];
-    const canProvideUrl = ['candidates', 'not_found', 'failed', 'dismissed'].includes(w.status);
-    const active = ['pending', 'searching'].includes(w.status);
-    const resolved = w.resolved_slug && ['exists', 'imported'].includes(w.status)
-      ? `<div class="wish-result">
-          <div class="wish-result-info"><span class="wish-result-name">${icon('check')} ${esc(w.resolved_name || w.resolved_slug)}</span><code>lumen install ${esc(w.resolved_slug)}</code></div>
-          <button class="btn btn-outline btn-sm" type="button" data-action="open-app" data-slug="${esc(w.resolved_slug)}">查看应用 ${icon('arrow-right')}</button>
-        </div>`
-      : '';
-    const urlLine = w.url ? `<p class="wish-url-line">${icon('link')}<span>${esc(w.url)}</span></p>` : '';
-    const candidatesHtml = cands.length && ['candidates', 'not_found'].includes(w.status)
-      ? `<div class="wish-cands"><p class="wish-cands-label">全网候选（${cands.length}）· 确认后导入并同步最新安装包</p>${cands.map((c, i) => wishCandidateHtml(w, c, i)).join('')}</div>`
-      : '';
-    const urlForm = canProvideUrl
-      ? `<div class="wish-url-form">
-          <input type="text" id="wish-url-${w.id}" maxlength="500" placeholder="可选：补充 GitHub 仓库 / Flathub 页面 / 安装包直链，直接导入" autocomplete="off" spellcheck="false" aria-label="补充参考链接">
-          <button class="btn btn-soft btn-sm" type="button" data-action="wish-resolve-url" data-id="${w.id}">${icon('link')} 按链接导入</button>
-        </div>`
-      : '';
-    const actions = [];
-    if (['not_found', 'failed', 'candidates', 'exists'].includes(w.status)) {
-      actions.push(`<button class="btn btn-ghost btn-sm" type="button" data-action="wish-retry" data-id="${w.id}">${icon('refresh')} 重新搜索</button>`);
+  function wsBodyHtml() {
+    if (ws.error) {
+      return `<div class="ws-error" role="alert">${icon('alert')}<div><strong>全网搜索没有完成</strong><span>${esc(ws.error)}</span></div></div>`;
     }
-    if (!active && w.status !== 'dismissed') {
-      actions.push(`<button class="btn btn-ghost btn-sm" type="button" data-action="wish-dismiss" data-id="${w.id}">${icon('x')} 忽略</button>`);
+    const record = ws.record;
+    if (!record) {
+      return `<div class="ws-loading"><span class="ws-spinner"></span><span>正在全网搜索 GitHub 与 Flathub…</span></div>`;
     }
-    return `<article class="wish-card${active ? ' is-active' : ''}" data-wish-id="${w.id}">
-      <div class="wish-card-head">
-        ${wishStatusChip(w.status)}
-        <h3>${esc(w.query)}</h3>
-        <span class="wish-time" title="${esc(formatDateTime(w.created_at))}">${esc(relativeTime(w.created_at))}${w.client_id ? ` · ${esc(w.client_id.split('@')[0])}` : ''}</span>
-      </div>
-      ${w.message ? `<p class="wish-msg">${esc(w.message)}</p>` : ''}
-      ${urlLine}
-      ${resolved}
-      ${candidatesHtml}
-      ${urlForm}
-      ${actions.length ? `<div class="wish-card-actions">${actions.join('')}</div>` : ''}
-    </article>`;
-  }
-
-  function wishStatsHtml() {
-    const stats = state.wishes.stats || (state.status && state.status.wishes) || { total: 0, open: 0, imported: 0, exists: 0 };
-    return `<div class="wish-stats">
-      <div class="wish-stat"><b>${stats.total || 0}</b><span>累计许愿</span></div>
-      <div class="wish-stat"><b>${stats.imported || 0}</b><span>已导入平台</span></div>
-      <div class="wish-stat"><b>${stats.exists || 0}</b><span>平台已收录</span></div>
-      <div class="wish-stat"><b>${stats.open || 0}</b><span>处理中 / 待确认</span></div>
-    </div>`;
-  }
-
-  function wishesSkeletonHtml() {
-    return `<header class="page-head">
-        <div>
-          <p class="eyebrow"><span class="eyebrow-line"></span>Wish pool</p>
-          <h1 class="page-title">许愿池</h1>
-          <p class="page-lede">目录里没有的软件，许个愿就行：服务端会先查本地目录，再全网搜索 Flathub 与 GitHub，找到带 Linux 安装包的项目就自动导入资源库并持续跟踪更新。</p>
-        </div>
-      </header>
-      <div class="skeleton" style="height:92px;border-radius:22px" aria-hidden="true"></div>
-      <div class="wish-list">${Array.from({ length: 3 }).map(() => '<div class="skeleton" style="height:118px;border-radius:20px" aria-hidden="true"></div>').join('')}</div>`;
-  }
-
-  function renderWishes() {
-    const view = byId('view');
-    if (!view) return;
-    state.viewError = false;
-    const items = state.wishes.items || [];
-    const listHtml = items.length
-      ? items.map(wishCardHtml).join('')
-      : `<div class="empty-state wish-empty"><div class="empty-art">${icon('wish')}</div><h3>还没有人许愿</h3><p>写下目录里没有的软件，服务端会去 Flathub 与 GitHub 找官方 Linux 安装包，并自动导入到资源库。</p></div>`;
-    if (!byId('wish-form')) {
-      view.innerHTML = `<header class="page-head">
-          <div>
-            <p class="eyebrow"><span class="eyebrow-line"></span>Wish pool</p>
-            <h1 class="page-title">许愿池</h1>
-            <p class="page-lede">目录里没有的软件，许个愿就行：服务端会先查本地目录，再全网搜索 Flathub 与 GitHub，找到带 Linux 安装包的项目就自动导入资源库并持续跟踪更新。</p>
-          </div>
-        </header>
-        <form id="wish-form" class="wish-form" autocomplete="off">
-          <div class="wish-form-row">
-            <div class="wish-field wish-field-main"><span class="wish-field-ico">${icon('search')}</span><input id="wish-query" name="query" type="text" maxlength="80" required placeholder="想要什么软件？例如 Zotero、飞书、Postman…" aria-label="软件名称或描述"></div>
-            <div class="wish-field wish-field-url"><span class="wish-field-ico">${icon('link')}</span><input id="wish-url" name="url" type="text" maxlength="500" placeholder="可选：官网 / GitHub 仓库 / Flathub 页面 / 安装包直链" aria-label="参考链接（可选）"></div>
-            <button class="btn btn-accent btn-lg wish-submit" type="submit" id="wish-submit">${icon('wish')} 许个愿</button>
-          </div>
-          <p class="wish-form-hint">${icon('info')} 自动导入只会收录确有 Linux 安装包的项目；匹配不确定时会列出候选让你确认。也可以在终端执行 <code>lumen wish &lt;关键词&gt;</code>。</p>
-        </form>
-        ${wishStatsHtml()}
-        <div id="wish-list" class="wish-list">${listHtml}</div>`;
+    const active = ['pending', 'searching'].includes(record.status);
+    const cands = Array.isArray(record.candidates) ? record.candidates : [];
+    const parts = [];
+    if (active) {
+      parts.push(`<div class="ws-loading"><span class="ws-spinner"></span><span>正在搜索 GitHub 与 Flathub，并检查 Linux 安装包…</span></div>`);
     } else {
-      const stats = $('.wish-stats', view);
-      if (stats) stats.outerHTML = wishStatsHtml();
-      const list = byId('wish-list');
-      if (list) list.innerHTML = listHtml;
+      parts.push(`<div class="ws-row">${wsStatusChip(record.status)}${record.message ? `<span class="ws-msg">${esc(record.message)}</span>` : ''}</div>`);
     }
-    updateChrome();
-    scheduleWishPoll();
+    if (record.resolved_slug && ['exists', 'imported'].includes(record.status)) {
+      parts.push(`<div class="ws-result">
+          <div class="ws-result-info"><span class="ws-result-name">${icon('check')} ${esc(record.resolved_name || record.resolved_slug)}</span><code>lumen install ${esc(record.resolved_slug)}</code></div>
+          <button class="btn btn-dark btn-sm" type="button" data-action="ws-open-app" data-slug="${esc(record.resolved_slug)}">查看应用 ${icon('arrow-right')}</button>
+        </div>`);
+    }
+    if (cands.length && ['candidates', 'not_found'].includes(record.status)) {
+      parts.push(`<div class="ws-cands"><p class="ws-cands-label">全网候选（${cands.length}）· 点击「导入」即同步最新安装包</p>${cands.map((c, i) => wsCandidateHtml(record, c, i)).join('')}</div>`);
+    }
+    if (['candidates', 'not_found', 'failed', 'dismissed'].includes(record.status)) {
+      parts.push(`<div class="ws-url-row">
+          <input id="ws-url-input" type="text" maxlength="500" placeholder="也可以粘贴 GitHub 仓库 / Flathub 页面 / 安装包直链" autocomplete="off" spellcheck="false" aria-label="补充参考链接">
+          <button class="btn btn-soft btn-sm" type="button" data-action="ws-resolve-url" data-id="${record.id}">${icon('link')} 按链接导入</button>
+        </div>`);
+    }
+    return parts.join('');
   }
 
-  async function loadWishes({ skeleton = false } = {}) {
-    const seq = ++state.wishes.seq;
-    if (skeleton || !state.wishes.loaded) {
-      state.viewError = false;
-      byId('view').innerHTML = wishesSkeletonHtml();
-      updateChrome();
-    }
-    let data;
-    try {
-      data = await api('/api/wishes?limit=100');
-    } catch (err) {
-      if (seq === state.wishes.seq && state.route === 'wishes') renderViewError(err);
+  function wsModalHtml() {
+    const record = ws.record;
+    const canRetry = record && !['pending', 'searching'].includes(record.status) && record.status !== 'imported';
+    return `<div class="layer">
+      <div class="overlay" data-action="close-layer"></div>
+      <div class="modal ws-modal" role="dialog" aria-modal="true" aria-labelledby="ws-title" tabindex="-1">
+        <button class="icon-btn modal-close" type="button" data-action="close-layer" aria-label="关闭">${icon('x')}</button>
+        <div class="ws-head">
+          <span class="ws-badge">${icon('globe')}</span>
+          <div class="ws-head-copy">
+            <p class="eyebrow">全网搜索</p>
+            <h2 class="ws-title" id="ws-title">「${esc(ws.query)}」</h2>
+            <p class="ws-sub">目录里没有？去 GitHub 与 Flathub 找官方 Linux 安装包，找到后自动补进资源库。</p>
+          </div>
+        </div>
+        <div class="ws-body" id="ws-body">${wsBodyHtml()}</div>
+        <div class="ws-foot">
+          <p class="ws-note">${icon('info')} 每次全网搜索都会记入服务端，本地任务会定时拉取新记录，把还没收录的软件补进目录。</p>
+          <div class="ws-actions">
+            ${canRetry ? `<button class="btn btn-ghost btn-sm" type="button" data-action="ws-retry" data-id="${record.id}">${icon('refresh')} 重新搜索</button>` : ''}
+            <button class="btn btn-outline btn-sm" type="button" data-action="close-layer">关闭</button>
+          </div>
+        </div>
+      </div>
+    </div>`;
+  }
+
+  function renderWebSearchModal({ force = false } = {}) {
+    if (!state.layer || state.layer.type !== 'websearch') return;
+    const root = byId('modal-root');
+    if (!root) return;
+    const record = ws.record;
+    const key = `${ws.error}|${record ? `${record.id}:${record.status}:${record.message || ''}:${(record.candidates || []).length}` : 'none'}`;
+    if (!force && key === ws.renderedKey && byId('ws-body')) return;
+    const hadFocus = root.contains(document.activeElement);
+    ws.renderedKey = key;
+    root.innerHTML = wsModalHtml();
+    const modal = $('.ws-modal', root);
+    if (modal && (force || hadFocus)) modal.focus({ preventScroll: true });
+  }
+
+  async function openWebSearch(query) {
+    const q = String(query || '').trim();
+    if (!q) {
+      showToast('先在搜索框输入软件名称，再点全网搜索', 'error');
+      const input = byId('global-search');
+      if (input) input.focus();
       return;
     }
-    if (seq !== state.wishes.seq || state.route !== 'wishes') return;
-    state.wishes.items = data.items || [];
-    state.wishes.stats = data.stats || null;
-    state.wishes.loaded = true;
-    if (state.status) state.status.wishes = data.stats || state.status.wishes;
-    renderWishes();
-  }
-
-  async function submitWish() {
-    const qEl = byId('wish-query');
-    const uEl = byId('wish-url');
-    if (!qEl) return;
-    const query = (qEl.value || '').trim();
-    const url = uEl ? (uEl.value || '').trim() : '';
-    if (!query) { showToast('先写下你想要的软件名称或描述', 'error'); qEl.focus(); return; }
-    const btn = byId('wish-submit');
-    if (btn) { btn.disabled = true; btn.classList.add('is-loading'); }
+    const returnFocus = document.activeElement;
+    closeLayer({ restoreFocus: false });
+    stopWebSearchPoll();
+    ws.seq += 1;
+    const seq = ws.seq;
+    ws.id = 0; ws.query = q; ws.record = null; ws.error = ''; ws.renderedKey = '';
+    state.layer = { type: 'websearch', lastFocus: returnFocus };
+    document.documentElement.classList.add('no-scroll');
+    renderWebSearchModal({ force: true });
     try {
-      const res = await api('/api/wishes', { method: 'POST', body: { query, url } });
-      qEl.value = '';
-      if (uEl) uEl.value = '';
-      showToast(res.message || '许愿已提交，正在搜索…', res.created === false ? 'info' : 'ok');
-      await loadWishes({ skeleton: false });
+      const res = await api('/api/websearch', { method: 'POST', body: { query: q } });
+      if (seq !== ws.seq || !state.layer || state.layer.type !== 'websearch') return;
+      applyWebSearchRecord(seq, res.search || null);
     } catch (err) {
-      showToast(err.message || '提交失败，请稍后重试', 'error');
-    } finally {
-      if (btn) { btn.disabled = false; btn.classList.remove('is-loading'); }
+      if (seq !== ws.seq || !state.layer || state.layer.type !== 'websearch') return;
+      ws.error = err.message || '全网搜索请求失败，请稍后重试';
+      renderWebSearchModal();
     }
   }
 
-  async function resolveWish(id, body) {
+  function applyWebSearchRecord(seq, record) {
+    ws.record = record || null;
+    if (record && record.id) ws.id = record.id;
+    renderWebSearchModal();
+    if (!record) return;
+    if (['pending', 'searching'].includes(record.status)) {
+      scheduleWebSearchPoll(seq);
+      return;
+    }
+    stopWebSearchPoll();
+    if (record.status === 'imported') {
+      refreshStatus();
+      if (state.route === 'explore' || state.route === 'updates') reloadCurrentView();
+    }
+  }
+
+  function scheduleWebSearchPoll(seq) {
+    stopWebSearchPoll();
+    ws.timer = window.setTimeout(async () => {
+      if (seq !== ws.seq || !state.layer || state.layer.type !== 'websearch' || !ws.id) return;
+      try {
+        const data = await api(`/api/websearch/${ws.id}`);
+        if (seq !== ws.seq || !state.layer || state.layer.type !== 'websearch') return;
+        applyWebSearchRecord(seq, data.search || ws.record);
+      } catch (err) {
+        if (seq !== ws.seq) return;
+        ws.error = err.message || '查询搜索进度失败';
+        renderWebSearchModal();
+      }
+    }, 1200);
+  }
+
+  async function wsResolve(id, body) {
+    const seq = ++ws.seq;
+    stopWebSearchPoll();
+    ws.error = '';
     try {
-      await api(`/api/wishes/${id}/resolve`, { method: 'POST', body });
-      showToast('已开始导入并同步最新资源，请稍候…', 'info');
-      await loadWishes({ skeleton: false });
+      const res = await api(`/api/websearch/${id}/resolve`, { method: 'POST', body });
+      if (seq !== ws.seq || !state.layer || state.layer.type !== 'websearch') return;
+      showToast('正在导入并同步最新资源…', 'info');
+      applyWebSearchRecord(seq, res.search || ws.record);
     } catch (err) {
+      if (seq !== ws.seq) return;
       showToast(err.message || '导入失败，请稍后重试', 'error');
     }
   }
 
-  async function wishAction(id, action) {
+  async function wsRetry(id) {
+    const seq = ++ws.seq;
+    stopWebSearchPoll();
+    ws.error = '';
     try {
-      await api(`/api/wishes/${id}/${action}`, { method: 'POST', body: {} });
-      showToast(action === 'retry' ? '已重新加入搜索队列' : '已忽略该许愿', 'info');
-      await loadWishes({ skeleton: false });
+      const res = await api(`/api/websearch/${id}/retry`, { method: 'POST', body: {} });
+      if (seq !== ws.seq || !state.layer || state.layer.type !== 'websearch') return;
+      showToast('已重新开始全网搜索', 'info');
+      applyWebSearchRecord(seq, res.search || ws.record);
     } catch (err) {
-      showToast(err.message || '操作失败，请稍后重试', 'error');
+      if (seq !== ws.seq) return;
+      showToast(err.message || '重新搜索失败，请稍后重试', 'error');
     }
   }
 
@@ -1549,6 +1544,7 @@
     if (!state.layer) return;
     const layer = state.layer;
     state.layer = null;
+    if (layer.type === 'websearch') resetWebSearch();
     byId('drawer-root').innerHTML = '';
     byId('modal-root').innerHTML = '';
     document.documentElement.classList.remove('no-scroll');
@@ -1628,7 +1624,7 @@
     const notes = app.release_notes || ((releases.find((r) => r.is_current) || {}).notes) || '';
     const notesHtml = notes.trim()
       ? `<div class="release-notes">${markdownLite(notes)}</div>`
-      : `<p class="empty-note">${app.source === 'flathub' ? 'Flathub 通过 AppStream 元数据提供版本，上游暂未附带逐版本更新日志。' : (app.source === 'vendor' ? '该应用来自厂商官方更新接口，未附带逐版本更新说明，可前往发布页面查看。' : (app.source === 'direct' ? '该应用由许愿池的安装包直链导入，未接入上游版本接口，不会自动跟踪新版本。' : '上游发布说明为空，建议前往发布页面查看完整说明。'))}</p>`;
+      : `<p class="empty-note">${app.source === 'flathub' ? 'Flathub 通过 AppStream 元数据提供版本，上游暂未附带逐版本更新日志。' : (app.source === 'vendor' ? '该应用来自厂商官方更新接口，未附带逐版本更新说明，可前往发布页面查看。' : (app.source === 'direct' ? '该应用由全网搜索中提交的安装包直链导入，未接入上游版本接口，不会自动跟踪新版本。' : '上游发布说明为空，建议前往发布页面查看完整说明。'))}</p>`;
     const history = releases.length > 1
       ? `<div class="history">${releases.slice(0, 7).map((r) => `<span class="history-item${r.is_current ? ' current' : ''}" title="${esc(r.published_at ? formatDate(r.published_at) : '')}">${esc(formatVersion(r.version))}${r.is_current ? ' · 当前' : ''}</span>`).join('')}</div>`
       : '';
@@ -1890,22 +1886,28 @@
       case 'res-page':
         jumpToResourcesPage(Number(el.dataset.page) || 1);
         break;
-      case 'wish-resolve':
-        await resolveWish(Number(el.dataset.id) || 0, { candidate_index: Number(el.dataset.index) || 0 });
-        break;
-      case 'wish-resolve-url': {
-        const id = Number(el.dataset.id) || 0;
-        const input = byId(`wish-url-${id}`);
-        const url = input ? input.value.trim() : '';
-        if (!url) { showToast('请先填写 GitHub 仓库、Flathub 页面或安装包直链', 'error'); if (input) input.focus(); break; }
-        await resolveWish(id, { url });
+      case 'web-search': {
+        const input = byId('global-search');
+        await openWebSearch(input ? input.value : state.query);
         break;
       }
-      case 'wish-retry':
-        await wishAction(Number(el.dataset.id) || 0, 'retry');
+      case 'ws-resolve':
+        await wsResolve(Number(el.dataset.id) || 0, { candidate_index: Number(el.dataset.index) || 0 });
         break;
-      case 'wish-dismiss':
-        await wishAction(Number(el.dataset.id) || 0, 'dismiss');
+      case 'ws-resolve-url': {
+        const id = Number(el.dataset.id) || 0;
+        const input = byId('ws-url-input');
+        const url = input ? input.value.trim() : '';
+        if (!url) { showToast('请先粘贴 GitHub 仓库、Flathub 页面或安装包直链', 'error'); if (input) input.focus(); break; }
+        await wsResolve(id, { url });
+        break;
+      }
+      case 'ws-retry':
+        await wsRetry(Number(el.dataset.id) || 0);
+        break;
+      case 'ws-open-app':
+        closeLayer({ restoreFocus: false });
+        await openDrawer(el.dataset.slug || '', el);
         break;
       case 'retry-route':
         await loadRoute({ skeleton: true });
@@ -1937,14 +1939,6 @@
       if (el.tagName === 'A' && (event.metaKey || event.ctrlKey || event.shiftKey || event.altKey)) return;
       event.preventDefault();
       dispatchAction(action, el, event);
-    });
-
-    // Change events for selects
-    document.addEventListener('submit', (event) => {
-      if (event.target && event.target.id === 'wish-form') {
-        event.preventDefault();
-        submitWish();
-      }
     });
 
     document.addEventListener('change', (event) => {

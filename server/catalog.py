@@ -18,7 +18,7 @@ from typing import Any
 GITHUB = "github"
 FLATHUB = "flathub"
 VENDOR = "vendor"
-# 网友许愿导入的安装包直链（无法从 GitHub Releases / Flathub 跟踪更新时使用）
+# 全网搜索时提交的安装包直链（无法从 GitHub Releases / Flathub 跟踪更新时使用）
 DIRECT = "direct"
 
 SIMPLE_ICONS = "https://cdn.simpleicons.org/{slug}/{color}"
