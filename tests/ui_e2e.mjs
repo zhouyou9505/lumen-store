@@ -162,6 +162,9 @@ async function main() {
       brokenImages: [...document.images].filter(img => img.complete && img.naturalWidth === 0).map(img => img.src),
       overflow: document.documentElement.scrollWidth > window.innerWidth + 1,
       sidebarActive: document.querySelector('.nav-item.active')?.dataset.nav,
+      manifestHref: document.querySelector('link[rel="manifest"]')?.getAttribute('href') || '',
+      hasInstallBtn: Boolean(document.querySelector('#install-app-btn')),
+      themeColor: document.querySelector('meta[name="theme-color"]')?.getAttribute('content') || '',
     };
   })()`);
   check('探索页标题正确', explore.title.includes('Lumen'), explore.title);
@@ -171,6 +174,19 @@ async function main() {
   check('探索页无横向溢出', !explore.overflow);
   check('探索页无破图', explore.brokenImages.length === 0, explore.brokenImages.join(', '));
   check('侧边栏高亮探索', explore.sidebarActive === 'explore', String(explore.sidebarActive));
+  check('页面声明 PWA manifest 与安装按钮', explore.manifestHref === '/manifest.webmanifest' && explore.hasInstallBtn === true, `${explore.manifestHref} btn=${explore.hasInstallBtn}`);
+  const swReady = await waitFor(async () => evalJs(`(async () => {
+    if (!('serviceWorker' in navigator)) return 'no-sw';
+    const reg = await Promise.race([
+      navigator.serviceWorker.ready,
+      new Promise((resolve) => setTimeout(() => resolve(null), 4000)),
+    ]);
+    if (!reg) return 'timeout';
+    const res = await fetch('/manifest.webmanifest');
+    const manifest = await res.json();
+    return (reg.active || reg.installing || reg.waiting) && manifest.short_name === 'Lumen' ? 'ok' : 'bad';
+  })()`), 8000).catch(() => 'error');
+  check('Service Worker 已注册且 manifest 可读取', swReady === 'ok', swReady);
   await shot('explore.png');
   await shot('explore-full.png', { full: true });
 

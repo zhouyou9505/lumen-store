@@ -58,6 +58,18 @@ CATEGORY_MAP = {
 TERMINAL_APPS = {"nvim", "hx", "helix", "zellij", "lazygit", "helix-editor"}
 FLATHUB_APP_URL = "https://flathub.org/apps/{app_id}"
 FLATHUB_REF_URL = "https://dl.flathub.org/repo/appstream/{app_id}.flatpakref"
+APP_LAUNCHER_NAME = "lumen-store"
+APP_BROWSERS = (
+    "google-chrome", "google-chrome-stable", "chromium", "chromium-browser",
+    "microsoft-edge", "microsoft-edge-stable", "brave-browser", "brave", "vivaldi-stable",
+)
+APP_ICON_SVG = """<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 64 64">
+  <rect width="64" height="64" rx="18" fill="#141713"/>
+  <path d="M14 43a18 18 0 0 1 36 0" fill="none" stroke="#C8F250" stroke-width="6.4" stroke-linecap="round"/>
+  <circle cx="32" cy="22.5" r="4.4" fill="#C8F250"/>
+  <path d="M32 11v2.6M18.4 16.6l1.8 1.8M45.6 16.6l-1.8 1.8" stroke="#C8F250" stroke-width="3.8" stroke-linecap="round"/>
+</svg>
+"""
 
 
 # ─────────────────────────────── errors ───────────────────────────────
@@ -891,6 +903,90 @@ def write_desktop_entry(server: str, app: dict[str, Any], exec_path: Path, termi
     return target
 
 
+# ─────────────────────────────── desktop launcher ───────────────────────────────
+def _lumen_exec_desktop() -> str:
+    """Return the Exec= command that re-opens this client's `app` command."""
+    raw = sys.argv[0] if sys.argv else ""
+    candidate = Path(raw).expanduser()
+    if raw and not candidate.is_absolute():
+        found = shutil.which(raw)
+        if found:
+            candidate = Path(found)
+    if raw and candidate.is_file():
+        if os.access(candidate, os.X_OK):
+            return _desktop_quote(str(candidate.resolve()))
+        return f"{_desktop_quote(sys.executable)} {_desktop_quote(str(candidate.resolve()))}"
+    found = shutil.which("lumen")
+    if found:
+        return _desktop_quote(found)
+    return f"{_desktop_quote(sys.executable)} {_desktop_quote(str(Path(__file__).resolve()))}"
+
+
+def write_app_launcher(server: str) -> Path:
+    """Create an application-menu entry that opens Lumen in its own app window."""
+    icon_path = data_dir() / "icons" / "hicolor" / "scalable" / "apps" / f"{APP_LAUNCHER_NAME}.svg"
+    icon_path.parent.mkdir(parents=True, exist_ok=True)
+    icon_path.write_text(APP_ICON_SVG, encoding="utf-8")
+    apps_dir = data_dir() / "applications"
+    apps_dir.mkdir(parents=True, exist_ok=True)
+    lines = [
+        "[Desktop Entry]",
+        "Type=Application",
+        "Version=1.0",
+        "Name=Lumen 应用商店",
+        "Name[en]=Lumen Store",
+        "Comment=Linux 应用商店：实时同步最新安装包与下载资源",
+        f"Exec={_lumen_exec_desktop()} app --server {_desktop_quote(server)}",
+        f"Icon={icon_path}",
+        "Terminal=false",
+        "Categories=Utility;PackageManager;",
+        "StartupNotify=true",
+        "StartupWMClass=LumenStore",
+        f"X-Lumen-Server={server}",
+    ]
+    target = apps_dir / f"{APP_LAUNCHER_NAME}.desktop"
+    tmp = target.with_name(target.name + ".tmp")
+    tmp.write_text("\n".join(lines) + "\n", encoding="utf-8")
+    os.chmod(tmp, 0o644)
+    os.replace(tmp, target)
+    updater = shutil.which("update-desktop-database")
+    if updater:
+        try:
+            subprocess.run([updater, str(apps_dir)], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, timeout=10, check=False)
+        except Exception:  # noqa: BLE001
+            pass
+    return target
+
+
+def remove_app_launcher() -> list[Path]:
+    removed: list[Path] = []
+    for path in (
+        data_dir() / "applications" / f"{APP_LAUNCHER_NAME}.desktop",
+        data_dir() / "icons" / "hicolor" / "scalable" / "apps" / f"{APP_LAUNCHER_NAME}.svg",
+    ):
+        try:
+            path.unlink()
+            removed.append(path)
+        except FileNotFoundError:
+            pass
+        except OSError:
+            pass
+    return removed
+
+
+def find_app_browser(override: str = "") -> Optional[str]:
+    if override:
+        found = shutil.which(override) or (override if Path(override).is_file() else "")
+        if not found:
+            raise LumenError(f"找不到指定的浏览器：{override}")
+        return found
+    for name in APP_BROWSERS:
+        found = shutil.which(name)
+        if found:
+            return found
+    return None
+
+
 # ─────────────────────────────── archive installation ───────────────────────────────
 EXCLUDED_BIN_DIRS = {"lib", "lib64", "lib32", "share", "doc", "docs", "man", "include", "resources", "locales", "locale", "node_modules", "__pycache__"}
 NON_BINARY_SUFFIXES = (".so", ".a", ".o", ".h", ".hpp", ".py", ".pyc", ".pyo", ".txt", ".md", ".json", ".yml", ".yaml", ".png", ".svg", ".jpg", ".jpeg", ".gif", ".ico", ".desktop", ".pak", ".bin.dat", ".dat", ".icns", ".map", ".dll", ".dylib")
@@ -1440,6 +1536,53 @@ def cmd_websearch(args: argparse.Namespace) -> int:
     return _print_websearch_result(record, args)
 
 
+def cmd_app(args: argparse.Namespace) -> int:
+    server = resolve_server(args.server)
+    if args.remove_launcher:
+        removed = remove_app_launcher()
+        if removed:
+            say(green("✓ 已移除 Lumen 桌面入口"))
+        else:
+            say(dim("没有找到已安装的 Lumen 桌面入口。"))
+        return 0
+    if args.install_launcher:
+        target = write_app_launcher(server)
+        say(green(f"✓ 已安装桌面入口：{target}"))
+        say(dim("  之后在应用菜单里搜索「Lumen 应用商店」即可打开，无需再记域名。"))
+        say(dim(f"  服务地址：{server}"))
+        return 0
+    if args.print_url:
+        say(server)
+        return 0
+    has_display = bool(os.environ.get("DISPLAY") or os.environ.get("WAYLAND_DISPLAY"))
+    if not args.browser and not has_display:
+        say(dim("当前没有图形环境，可在浏览器打开：") + bold(server))
+        say(dim("在有桌面的机器上运行 `lumen app` 会用独立窗口打开；`lumen app --install-launcher` 可添加到应用菜单。"))
+        return 0
+    browser = find_app_browser(args.browser or "")
+    if browser:
+        try:
+            subprocess.Popen(
+                [browser, f"--app={server}", "--class=LumenStore"],
+                stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True,
+            )
+        except OSError as exc:
+            raise LumenError(f"无法启动浏览器：{exc}") from None
+        say(green("✓ 已打开 Lumen 桌面窗口") + dim(f"（{server}）"))
+        return 0
+    opener = shutil.which("xdg-open")
+    if opener and has_display:
+        try:
+            subprocess.Popen([opener, server], stdout=subprocess.DEVNULL, stderr=subprocess.DEVNULL, start_new_session=True)
+        except OSError as exc:
+            raise LumenError(f"无法打开浏览器：{exc}") from None
+        say(green("✓ 已在默认浏览器打开") + dim(f"（{server}）"))
+        say(dim("提示：安装 Chrome / Chromium 后可用独立窗口打开；或运行 `lumen app --install-launcher` 添加到应用菜单。"))
+        return 0
+    say(dim("没有找到可用的浏览器，请手动打开：") + bold(server))
+    return 0
+
+
 def cmd_show(args: argparse.Namespace) -> int:
     server = resolve_server(args.server)
     data = api_get(server, f"/api/apps/{urllib.parse.quote(args.slug, safe='')}")
@@ -1706,7 +1849,7 @@ def build_parser() -> argparse.ArgumentParser:
     parser = argparse.ArgumentParser(
         prog="lumen",
         description="Lumen Store — Linux 软件下载、校验与自动安装客户端",
-        epilog="示例：\n  lumen list\n  lumen search browser\n  lumen show obsidian\n  lumen install obsidian --dry-run\n  lumen install obsidian\n  lumen websearch Zotero\n  lumen websearch --list\n  lumen doctor\n  lumen sync --wait",
+        epilog="示例：\n  lumen list\n  lumen search browser\n  lumen show obsidian\n  lumen install obsidian --dry-run\n  lumen install obsidian\n  lumen websearch Zotero\n  lumen websearch --list\n  lumen app\n  lumen app --install-launcher\n  lumen doctor\n  lumen sync --wait",
         formatter_class=argparse.RawDescriptionHelpFormatter,
     )
     parser.add_argument("--version", action="version", version=f"lumen {VERSION}")
@@ -1763,6 +1906,13 @@ def build_parser() -> argparse.ArgumentParser:
     p_ws.add_argument("--no-wait", action="store_true", help="提交后立即返回，不等待搜索结果")
     p_ws.add_argument("--json", action="store_true", help="输出 JSON")
     p_ws.set_defaults(func=cmd_websearch)
+
+    p_app = sub.add_parser("app", parents=[common], help="桌面客户端：用独立应用窗口打开 Lumen，并可添加到应用菜单（不用记域名）")
+    p_app.add_argument("--install-launcher", action="store_true", help="写入 ~/.local/share/applications/lumen-store.desktop 与图标，应用菜单可直接打开")
+    p_app.add_argument("--remove-launcher", action="store_true", help="移除已安装的桌面入口与图标")
+    p_app.add_argument("--print-url", action="store_true", help="只打印将要打开的地址，不启动窗口")
+    p_app.add_argument("--browser", default=None, metavar="CMD", help="指定用于打开窗口的 Chrome/Chromium 系浏览器")
+    p_app.set_defaults(func=cmd_app)
 
     return parser
 

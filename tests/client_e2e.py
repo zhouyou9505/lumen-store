@@ -588,6 +588,13 @@ def main() -> int:
         conf = sc2.home / ".config" / "lumen" / "server"
         check("服务地址写入 ~/.config/lumen/server", conf.is_file() and conf.read_text().strip() == base_url,
               conf.read_text() if conf.is_file() else "missing")
+        desktop = sc2.home / ".local" / "share" / "applications" / "lumen-store.desktop"
+        desktop_text = desktop.read_text(encoding="utf-8") if desktop.is_file() else ""
+        check("install.sh 自动创建桌面入口（lumen-store.desktop）",
+              desktop.is_file() and "[Desktop Entry]" in desktop_text and "app --server" in desktop_text and base_url in desktop_text,
+              desktop_text[-400:])
+        launcher_icon = sc2.home / ".local" / "share" / "icons" / "hicolor" / "scalable" / "apps" / "lumen-store.svg"
+        check("桌面入口图标写入 hicolor/scalable/apps", launcher_icon.is_file() and "<svg" in launcher_icon.read_text(encoding="utf-8"), str(launcher_icon))
 
         env3 = sc2.env.copy()
         env3.pop("LUMEN_SERVER", None)
@@ -601,6 +608,18 @@ def main() -> int:
                               text=True, timeout=30)
         out = clean(proc.stdout)
         check("已安装的 lumen doctor 显示在线", proc.returncode == 0 and "在线" in out and base_url in out, out[-400:])
+        proc = subprocess.run(["lumen", "app", "--print-url"], env=env3, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True, timeout=30)
+        out = clean(proc.stdout)
+        check("lumen app --print-url 读取保存的服务地址", proc.returncode == 0 and out.strip() == base_url, out[-300:])
+        proc = subprocess.run(["lumen", "app"], env=env3, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True, timeout=30)
+        out = clean(proc.stdout)
+        check("无图形环境时 lumen app 输出地址且不崩溃", proc.returncode == 0 and base_url in out and "Traceback" not in out, out[-400:])
+        proc = subprocess.run(["lumen", "app", "--remove-launcher"], env=env3, stdout=subprocess.PIPE,
+                              stderr=subprocess.STDOUT, text=True, timeout=30)
+        out = clean(proc.stdout)
+        check("lumen app --remove-launcher 移除桌面入口", proc.returncode == 0 and not desktop.exists() and "已移除" in out, out[-300:])
 
         # ── summary ──
         print("\n" + "─" * 60)

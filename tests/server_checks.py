@@ -321,6 +321,19 @@ def main() -> int:
         check("GET /install.sh 内嵌当前服务地址", status == 200 and base in script and "client/lumen.py" in script, script[:120])
         status, headers, raw = request(base, "/client/lumen.py")
         check("GET /client/lumen.py 返回客户端脚本", status == 200 and b"Lumen Store" in raw and len(raw) > 20000, f"status={status} len={len(raw)}")
+        status, headers, raw = request(base, "/manifest.webmanifest")
+        manifest = json.loads(raw.decode("utf-8")) if status == 200 else {}
+        check("GET /manifest.webmanifest 返回 PWA 清单", status == 200
+              and "manifest+json" in (headers.get("Content-Type") or "")
+              and manifest.get("display") == "standalone" and manifest.get("start_url", "").startswith("/")
+              and len(manifest.get("icons") or []) == 3, f"status={status} ct={headers.get('Content-Type')}")
+        status, headers, raw = request(base, "/sw.js")
+        check("GET /sw.js 返回 Service Worker", status == 200 and b"lumen-shell" in raw
+              and "javascript" in (headers.get("Content-Type") or ""), f"status={status} ct={headers.get('Content-Type')}")
+        status, headers, raw = request(base, "/icons/icon-192.png")
+        check("GET 192px 应用图标", status == 200 and raw[:8] == b"\x89PNG\r\n\x1a\n"
+              and (headers.get("Content-Type") or "") == "image/png", f"status={status} ct={headers.get('Content-Type')}")
+        check("首页引用 manifest 与安装按钮", 'rel="manifest"' in body and 'id="install-app-btn"' in body, "missing")
         status, headers, raw = request(base, "/api/icon/fixture-app")
         check("GET /api/icon/{slug} 回退为 SVG monogram", status == 200 and raw.lstrip().startswith(b"<svg"), f"status={status} {raw[:60]!r}")
         status, headers, raw = request(base, "/%2e%2e/server/config.py")

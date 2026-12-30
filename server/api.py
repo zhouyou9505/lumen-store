@@ -926,14 +926,22 @@ CONF_DIR="${XDG_CONFIG_HOME:-$HOME/.config}/lumen"
 mkdir -p "$CONF_DIR"
 printf '%s\n' "$SERVER_URL" > "$CONF_DIR/server"
 
+if [ "${LUMEN_NO_LAUNCHER:-0}" != "1" ]; then
+  "$BIN_PATH" app --install-launcher --server "$SERVER_URL" >/dev/null 2>&1 || true
+fi
+
 echo "✓ Lumen 客户端已安装：$BIN_PATH"
 echo "  服务器地址：$SERVER_URL"
 case ":$PATH:" in
   *":$INSTALL_DIR:"*) ;;
   *) echo "提示：把 $INSTALL_DIR 加入 PATH 后，即可直接运行 lumen 命令。" ;;
 esac
+if [ "${LUMEN_NO_LAUNCHER:-0}" != "1" ]; then
+  echo "  ✓ 已添加到应用菜单：搜索「Lumen 应用商店」即可打开桌面窗口（不用记域名）"
+fi
 echo
 echo "下一步："
+echo "  lumen app                  # 打开桌面窗口（像原生客户端）"
 echo "  lumen list                 # 浏览应用"
 echo "  lumen install obsidian     # 下载、校验并安装"
 """

@@ -1,0 +1,25 @@
+{
+  "name": "Lumen · Linux 应用商店",
+  "short_name": "Lumen",
+  "description": "Lumen Store —— 实时同步 GitHub Releases、Flathub 与官方渠道的 Linux 应用商店与下载资源管理器。",
+  "lang": "zh-CN",
+  "dir": "ltr",
+  "start_url": "/#/explore",
+  "scope": "/",
+  "display": "standalone",
+  "display_override": ["window-controls-overlay", "standalone"],
+  "orientation": "any",
+  "background_color": "#F3F1EA",
+  "theme_color": "#F3F1EA",
+  "categories": ["utilities", "productivity"],
+  "icons": [
+    {"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-512.png", "sizes": "512x512", "type": "image/png", "purpose": "any"},
+    {"src": "/icons/icon-maskable-512.png", "sizes": "512x512", "type": "image/png", "purpose": "maskable"}
+  ],
+  "shortcuts": [
+    {"name": "探索应用", "short_name": "探索", "url": "/#/explore", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+    {"name": "资源管理器", "short_name": "资源", "url": "/#/resources", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"}]},
+    {"name": "最近更新", "short_name": "更新", "url": "/#/updates", "icons": [{"src": "/icons/icon-192.png", "sizes": "192x192", "type": "image/png"}]}
+  ]
+}

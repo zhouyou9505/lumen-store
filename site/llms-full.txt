@@ -81,9 +81,10 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 - 安装引导弹窗：两步命令（安装客户端脚本 + lumen install <slug>），可一键复制并跳转到该应用的资源列表。
 - 全网搜索弹窗：探索页搜索框右侧「全网搜索」按钮触发，展示搜索进度、已收录/已导入结果与安装命令、候选列表（匹配度、来源、Linux 安装包格式）与「按链接导入」。
 - 技术：纯 HTML / CSS / 原生 JavaScript，无构建步骤；字体 Manrope 与 Space Grotesk 自托管，中文回退 Noto Sans SC；支持桌面与 390px 移动端。
+- 桌面化：`lumen app` 用 Chrome / Chromium 的 `--app` 模式打开独立窗口；网页端提供 `manifest.webmanifest` + `sw.js` + 192/512 PNG 图标，Chrome / Edge 可安装为 PWA 桌面应用（不缓存 `/api/` 数据）。
 
 3. 客户端 lumen
-- 子命令：list（列出应用，支持 --limit / --category）、search（关键词搜索）、show（应用详情与全部资源）、install（下载校验安装）、doctor（诊断环境与连通性，--json 可输出机器可读结果）、sync（手动触发服务端同步并 --wait 等待结果）、websearch（全网搜索目录里没有的软件，可 --url 附参考链接，--list / --status / --resolve / --pick / --retry / --dismiss 管理记录）。
+- 子命令：list（列出应用，支持 --limit / --category）、search（关键词搜索）、show（应用详情与全部资源）、install（下载校验安装）、doctor（诊断环境与连通性，--json 可输出机器可读结果）、sync（手动触发服务端同步并 --wait 等待结果）、websearch（全网搜索目录里没有的软件，可 --url 附参考链接，--list / --status / --resolve / --pick / --retry / --dismiss 管理记录）、app（用独立应用窗口打开 Lumen；--install-launcher 写入应用菜单，--remove-launcher 移除，--print-url 只输出地址，--browser 指定浏览器）。
 - 自动选择安装包的规则：
   a) 先按本机架构过滤：x86_64/amd64 → amd64；aarch64/arm64 → arm64；armv7l/armhf → armhf。
   b) 再按发行版家族（读取 /etc/os-release）给出格式优先级并跳过本机缺少工具支撑的格式：Debian/Ubuntu 系 deb → flatpak → appimage → archive；Fedora/RHEL 系 rpm → flatpak → appimage → archive；Arch 系 pkg → flatpak → appimage → archive；未知系统 flatpak → appimage → archive → deb → rpm。
@@ -143,7 +144,7 @@ Lumen Store 是一个开源的 Linux 软件管理工具（也常被描述为 Lin
 - POST /api/websearch/{id}/retry：重新搜索；POST /api/websearch/{id}/dismiss：忽略
 - 搜索记录持久化在 SQLite 的 web_searches 表（旧版 wishes 表启动时自动迁移）；导入的应用分类为「全网搜索」，直链导入来源为 direct（不自动跟踪版本）；lumen websearch <关键词> 可在客户端完成同样流程
 - 本地任务：scripts/search_digest.py 汇总待补充关键词与候选并生成 catalog 草稿（_gh / _fh）；deploy/install-service.sh 会同时安装 lumen-digest.timer，每小时刷新 ~/.local/share/lumen-store/search-digest.md
-- GET /install.sh：客户端一键安装脚本（内嵌当前访问地址）
+- GET /install.sh：客户端一键安装脚本（内嵌当前访问地址，并自动执行 `lumen app --install-launcher` 创建桌面入口）
 - GET /client/lumen.py：单文件客户端下载
 - GET / 与静态路径：网页管理端
 
@@ -167,7 +168,7 @@ python3 -m server.main
 
 curl -fsSL http://<服务器地址>:8787/install.sh | bash
 
-脚本会把单文件客户端下载到 ~/.local/bin/lumen（chmod 755），并把服务端地址写入 ~/.config/lumen/server。
+脚本会把单文件客户端下载到 ~/.local/bin/lumen（chmod 755），把服务端地址写入 ~/.config/lumen/server，并自动创建应用菜单入口「Lumen 应用商店」（~/.local/share/applications/lumen-store.desktop + 图标；`LUMEN_NO_LAUNCHER=1` 可跳过）。
 
 3) 诊断与安装：
 

@@ -432,7 +432,7 @@ python3 -m server.main" aria-label="Copy server start command">
               <div class="istep-idx" aria-hidden="true">2</div>
               <div class="istep-body">
                 <h3>Install the client on each Linux machine <small>single-file script, remembers the server address</small></h3>
-                <p>The script downloads <code>lumen.py</code> into <code>~/.local/bin/lumen</code> and stores the server URL in <code>~/.config/lumen/server</code>. You can also run <code>python3 client/lumen.py</code> directly.</p>
+                <p>The script downloads <code>lumen.py</code> into <code>~/.local/bin/lumen</code>, stores the server URL in <code>~/.config/lumen/server</code>, and adds <strong>Lumen Store</strong> to your application menu — click the icon to open a standalone window without remembering the domain. You can also run <code>lumen app</code> directly, or install the web UI as a desktop PWA in Chrome / Edge.</p>
                 <div class="codeblock">
                   <pre><code><span class="cmt"># replace &lt;server&gt; with the IP or hostname running Lumen Store</span>
 curl -fsSL http://&lt;server&gt;:8787/install.sh | bash</code></pre>

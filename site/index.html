@@ -834,7 +834,7 @@ python3 -m server.main" aria-label="复制服务端启动命令">
               <div class="istep-idx" aria-hidden="true">2</div>
               <div class="istep-body">
                 <h3>在要装软件的 Linux 上安装客户端 <small>单文件脚本，自动写入服务地址</small></h3>
-                <p>脚本会把 <code>lumen.py</code> 下载到 <code>~/.local/bin/lumen</code> 并保存服务端地址到 <code>~/.config/lumen/server</code>；也可以用 <code>python3 client/lumen.py</code> 直接运行。</p>
+                <p>脚本会把 <code>lumen.py</code> 下载到 <code>~/.local/bin/lumen</code>、保存服务端地址到 <code>~/.config/lumen/server</code>，并把「Lumen 应用商店」加入应用菜单——之后点图标就能用独立窗口打开，不用记域名。也可以用 <code>python3 client/lumen.py</code> 直接运行，或运行 <code>lumen app</code> 打开桌面窗口；网页端还支持用 Chrome / Edge 安装为桌面应用（PWA）。</p>
                 <div class="codeblock">
                   <pre><code><span class="cmt"># 把 &lt;服务器地址&gt; 换成运行服务端那台机器的 IP 或域名</span>
 curl -fsSL http://&lt;服务器地址&gt;:8787/install.sh | bash</code></pre>

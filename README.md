@@ -117,7 +117,14 @@ WorkBuddy 托管的演示（`https://lumen-store-40236.app.workbuddy.host/?share
 curl -fsSL http://127.0.0.1:8787/install.sh | bash
 ```
 
-脚本会把单文件客户端 `lumen.py` 下载为 `~/.local/bin/lumen`（`chmod 755`），并把服务端地址保存到 `~/.config/lumen/server`（优先级：`--server` 参数 > `LUMEN_SERVER` 环境变量 > 配置文件 > `http://127.0.0.1:8787`）。也可以直接使用仓库里的 `python3 client/lumen.py <命令>`。
+脚本会把单文件客户端 `lumen.py` 下载为 `~/.local/bin/lumen`（`chmod 755`），把服务端地址保存到 `~/.config/lumen/server`（优先级：`--server` 参数 > `LUMEN_SERVER` 环境变量 > 配置文件 > `http://127.0.0.1:8787`），并自动创建应用菜单入口「Lumen 应用商店」（`~/.local/share/applications/lumen-store.desktop` 与图标）。不需要菜单入口时加 `LUMEN_NO_LAUNCHER=1`。也可以直接使用仓库里的 `python3 client/lumen.py <命令>`。
+
+### 桌面客户端：不用记域名
+
+- `lumen app`：用本机 Chrome / Chromium / Edge / Brave 的 `--app=<服务地址>` 模式打开独立窗口（无地址栏、无标签页），找不到时回退到默认浏览器。
+- `lumen app --install-launcher`：写入应用菜单入口与图标（`install.sh` 已自动执行），之后从应用菜单搜索「Lumen 应用商店」即可打开；`lumen app --remove-launcher` 移除。
+- `lumen app --print-url`：只打印当前服务地址，便于脚本或排查。
+- 网页端支持 **PWA**：`web/manifest.webmanifest` + `web/sw.js` + 192/512 图标；用 Chrome / Edge 打开服务地址后，点击地址栏安装图标或页面顶部「安装应用」，即可装成独立窗口的桌面应用。公开部署需 HTTPS（`localhost` / `127.0.0.1` 例外）。
 
 ### 命令
 
@@ -141,6 +148,9 @@ lumen websearch --status 3          # 查看某条搜索的结果
 lumen websearch --resolve 3 --pick 0     # 确认候选并导入第 0 个候选
 lumen websearch --resolve 3 --url https://example.com/foo_1.0_amd64.deb     # 按链接直接导入
 lumen websearch --retry 3           # 重新搜索
+lumen app                           # 打开桌面窗口（独立应用窗口，不用记域名）
+lumen app --install-launcher        # 把「Lumen 应用商店」加入应用菜单
+lumen app --remove-launcher         # 移除桌面入口
 ```
 
 通用参数：每个子命令都支持 `--server URL`；`doctor --json` 可输出机器可读诊断。
@@ -155,7 +165,7 @@ lumen websearch --retry 3           # 重新搜索
 | `LUMEN_NO_PKEXEC=1` | 需要管理员权限时不用 `pkexec`，改用 `sudo` |
 | `LUMEN_DEBUG=1` | 安装异常时打印堆栈 |
 
-客户端文件位置：下载缓存 `~/.cache/lumen/downloads/<slug>/`（含日志 `~/.cache/lumen/lumen.log`）；用户级安装目录 `~/.local/opt/lumen/<slug>`、命令链接 `~/.local/bin/`、菜单入口 `~/.local/share/applications/lumen-<slug>.desktop`。
+客户端文件位置：下载缓存 `~/.cache/lumen/downloads/<slug>/`（含日志 `~/.cache/lumen/lumen.log`）；用户级安装目录 `~/.local/opt/lumen/<slug>`、命令链接 `~/.local/bin/`、菜单入口 `~/.local/share/applications/lumen-<slug>.desktop`；Lumen 自身桌面入口 `~/.local/share/applications/lumen-store.desktop`、图标 `~/.local/share/icons/hicolor/scalable/apps/lumen-store.svg`。
 
 ### 自动选择安装包的规则
 
@@ -329,9 +339,9 @@ lumen-store/
 │   ├── sync.py             # 同步调度、图标缓存、单应用即时同步
 │   ├── websearch.py        # 全网搜索：本地匹配、Flathub/GitHub 搜索评分、自动导入与候选确认
 │   └── api.py              # REST API + 静态资源 + install.sh
-├── web/                    # 网页管理端（index.html / app.js / styles.css / favicon.svg / fonts/）
+├── web/                    # 网页管理端 + PWA（index.html / app.js / styles.css / manifest.webmanifest / sw.js / icons/ / favicon.svg / fonts/）
 ├── client/
-│   └── lumen.py            # 单文件 Linux 客户端（下载、校验、安装、上报）
+│   └── lumen.py            # 单文件 Linux 客户端（下载、校验、安装、上报、app 桌面入口）
 ├── tests/
 │   ├── server_checks.py    # 服务端接口与数据层检查
 │   ├── client_e2e.py       # 客户端端到端测试（本地夹具，无需外网）
@@ -361,9 +371,9 @@ node tests/ui_e2e.mjs --url http://127.0.0.1:8787 --screens docs/screens
 python3 tests/server_checks.py
 ```
 
-- `client_e2e.py` 覆盖 58 项检查：doctor / show / list / search、`websearch` 全网搜索与记录列表、未收录安装提示、dry-run 零副作用、归档与 AppImage 安装、SHA-256 校验失败保护、断点续传（Range 请求与 `.part` 清理）、`lib/` 辅助可执行文件忽略、覆盖升级、损坏升级包不破坏旧版本、错误提示、`install.sh` 一键安装与配置读取、安装事件上报。
-- `server_checks.py` 覆盖 55 项检查：健康与统计、应用列表/搜索/分类/来源筛选、详情与资源排序及校验标注、资源多条件筛选/排序/分页/统计、最近更新与动态、安装事件上报与字段收敛、管理令牌保护、全网搜索创建/本地命中/直链导入/候选确认/忽略/增量拉取/统计与 404、静态页面与 `install.sh` / 客户端分发、monogram 图标回退、路径穿越防护、CORS。
-- `ui_e2e.mjs` 覆盖 52 项检查：探索页轮播/筛选/搜索、抽屉、安装弹窗、Esc 与遮罩关闭、资源页统计/分页/格式筛选/搜索保焦点、最近更新加载更多、搜索框右侧全网搜索按钮与结果弹窗（空关键词提示、已收录结果、Esc 关闭）、动态页、移动端（390×844）无横向溢出、控制台零报错与零失败请求。
+- `client_e2e.py` 覆盖 63 项检查：doctor / show / list / search、`websearch` 全网搜索与记录列表、未收录安装提示、dry-run 零副作用、归档与 AppImage 安装、SHA-256 校验失败保护、断点续传（Range 请求与 `.part` 清理）、`lib/` 辅助可执行文件忽略、覆盖升级、损坏升级包不破坏旧版本、错误提示、`install.sh` 一键安装与配置读取、桌面入口自动创建与 `lumen app` 打印地址/无图形环境/移除入口、安装事件上报。
+- `server_checks.py` 覆盖 59 项检查：健康与统计、应用列表/搜索/分类/来源筛选、详情与资源排序及校验标注、资源多条件筛选/排序/分页/统计、最近更新与动态、安装事件上报与字段收敛、管理令牌保护、全网搜索创建/本地命中/直链导入/候选确认/忽略/增量拉取/统计与 404、静态页面与 `install.sh` / 客户端分发、PWA 清单 / Service Worker / 图标、monogram 图标回退、路径穿越防护、CORS。
+- `ui_e2e.mjs` 覆盖 54 项检查：探索页轮播/筛选/搜索、PWA 清单与安装按钮、Service Worker 注册、抽屉、安装弹窗、Esc 与遮罩关闭、资源页统计/分页/格式筛选/搜索保焦点、最近更新加载更多、搜索框右侧全网搜索按钮与结果弹窗（空关键词提示、已收录结果、Esc 关闭）、动态页、移动端（390×844）无横向溢出、控制台零报错与零失败请求。
 
 ---
 

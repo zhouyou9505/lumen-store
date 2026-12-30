@@ -68,6 +68,7 @@
     activity: null,
     activitySeq: 0,
     websearch: { seq: 0, id: 0, query: '', record: null, error: '', timer: null, renderedKey: '' },
+    pwa: { prompt: null, installed: false },
     layer: null,
     syncingRequest: false,
     viewError: false,
@@ -1833,6 +1834,9 @@
       case 'install-guide':
         openInstallGuide(el.dataset.slug || '');
         break;
+      case 'install-app':
+        await installApp();
+        break;
       case 'close-layer':
         closeLayer();
         break;
@@ -1926,6 +1930,54 @@
   // ───────────────────────────── events ─────────────────────────────
   let globalSearchTimer = null;
   let resSearchTimer = null;
+
+  // ───────────────────────────── PWA install ─────────────────────────────
+  function isStandalone() {
+    return (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+  }
+
+  function updateInstallButton() {
+    const btn = byId('install-app-btn');
+    if (!btn) return;
+    btn.hidden = !state.pwa.prompt || isStandalone();
+  }
+
+  async function installApp() {
+    const prompt = state.pwa.prompt;
+    if (!prompt) {
+      showToast('当前浏览器未提供一键安装：可用 Chrome / Edge 地址栏右侧的安装图标，或运行 lumen app --install-launcher', 'info');
+      return;
+    }
+    state.pwa.prompt = null;
+    updateInstallButton();
+    try {
+      prompt.prompt();
+      const choice = await prompt.userChoice;
+      if (choice && choice.outcome === 'accepted') showToast('已安装 Lumen 桌面应用，之后从应用菜单直接打开', 'ok');
+    } catch (err) {
+      // The prompt can only be shown once; ignore stale events.
+    }
+  }
+
+  function setupPwa() {
+    window.addEventListener('beforeinstallprompt', (event) => {
+      event.preventDefault();
+      state.pwa.prompt = event;
+      updateInstallButton();
+    });
+    window.addEventListener('appinstalled', () => {
+      state.pwa.prompt = null;
+      state.pwa.installed = true;
+      updateInstallButton();
+      showToast('已安装 Lumen 桌面应用，之后不用再记域名', 'ok');
+    });
+    updateInstallButton();
+    if ('serviceWorker' in navigator) {
+      const register = () => navigator.serviceWorker.register('/sw.js').catch(() => {});
+      if (document.readyState === 'complete') register();
+      else window.addEventListener('load', register);
+    }
+  }
 
   function bindEvents() {
     // Click delegation
@@ -2049,6 +2101,7 @@
 
   // ───────────────────────────── boot ─────────────────────────────
   async function boot() {
+    setupPwa();
     bindEvents();
     if (!location.hash) history.replaceState(null, '', '#/explore');
     state.route = currentRoute();
