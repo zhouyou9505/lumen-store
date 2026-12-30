@@ -29,6 +29,7 @@
 - **实时同步**：默认每 30 分钟抓取 GitHub Releases API（ETag 条件请求）、Flathub AppStream / Stats API，以及 Cursor（www.cursor.com/api/download）与 WorkBuddy（www.codebuddy.cn/v2/update）的官方 JSON 更新接口；记录版本历史、发布时间、发布说明、变更与错误。
 - **中文应用开箱即用**：微信、QQ、钉钉、WPS Office、腾讯会议、百度网盘、网易云音乐、迅雷（来自 Flathub）；Telegram 桌面版同样在列；另有 Clash Verge Rev、Cursor、WorkBuddy。
 - **网页管理端**：探索（精选轮播、分类/来源筛选、卡片目录）、最近更新（首次收录 vs 版本更新）、资源管理器（统计、按格式/架构/来源/分类筛选、排序、分页、复制下载直链）、同步与安装动态、应用详情抽屉、安装引导弹窗；桌面与移动端自适应。
+- **桌面客户端与 PWA**：`curl -fsSL <服务地址>/install.sh | bash` 会自动把「Lumen 应用商店」加入应用菜单（`lumen app --install-launcher`），之后从菜单打开独立窗口，不用记域名；`lumen app` 用 Chrome/Chromium 的 `--app` 模式打开，网页端也支持 Chrome/Edge 安装为桌面应用（`manifest.webmanifest` + `sw.js`）。
 - **REST API**：`/api/status`、`/api/apps`、`/api/apps/{slug}`、`/api/resources`、`/api/updates`、`/api/activity`、`/api/icon/{slug}`、`POST /api/sync`、`POST /api/install-events`、`/api/websearch`、`/api/websearch/{id}`、`POST /api/websearch`、`/install.sh`、`/client/lumen.py`。
 - **自动选包**：先按 CPU 架构过滤（amd64 / arm64 / armhf），再按发行版家族偏好（Debian 系 `deb → flatpak → appimage → archive`；Fedora/RHEL 系 `rpm → flatpak → appimage → archive`；Arch 系 `pkg → flatpak → appimage → archive`）与文件名评分选择；支持 `--format`、`--arch`、`--resource` 覆盖，`--dry-run` 预览理由。
 - **下载与校验**：HTTP Range 断点续传（保留 `.part`），内容长度校验，SHA-256 校验失败立即删除并中止，Flatpak 由仓库 GPG 验签。
@@ -65,6 +66,8 @@ lumen install obsidian
 lumen sync --wait
 lumen websearch typora          # 全网搜索：去 GitHub / Flathub 找并自动收录目录里没有的软件
 lumen websearch --list          # 查看搜索记录与状态
+lumen app                       # 用独立桌面窗口打开（不用记域名）
+lumen app --install-launcher    # 把「Lumen 应用商店」加入应用菜单
 ```
 
 常用客户端参数：`--format {deb,rpm,pkg,appimage,flatpak,archive}`、`--arch {amd64,arm64,armhf}`、`--resource ID`、`--dry-run`、`--yes`、`--server URL`。
@@ -76,6 +79,7 @@ lumen websearch --list          # 查看搜索记录与状态
 ## 项目结构
 
 - `server/`：`main.py` 入口、`config.py` 配置、`catalog.py` 53 款应用目录、`sources.py` 上游抓取与归一化、`database.py` SQLite、`sync.py` 同步调度与图标缓存、`websearch.py` 全网搜索（本地匹配、Flathub/GitHub 搜索评分、自动导入与候选确认）、`api.py` REST API + 静态资源 + `install.sh`
+- `web/`：网页管理端 + PWA（`manifest.webmanifest`、`sw.js`、`icons/`）
 - `web/`：网页管理端（原生 HTML/CSS/JS 单页应用）
 - `client/lumen.py`：单文件 Linux 客户端
 - `scripts/search_digest.py`：本地任务，汇总全网搜索记录 → 待补充软件清单（含 catalog 草稿）；`deploy/lumen-digest.timer` 每小时自动运行
