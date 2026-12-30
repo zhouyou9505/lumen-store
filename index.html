@@ -80,7 +80,7 @@
         "programmingLanguage": ["Python", "JavaScript"],
         "featureList": [
           "每 30 分钟自动同步 GitHub Releases、Flathub 与官方渠道（Cursor、WorkBuddy）的最新版本与官方下载链接",
-          "许愿池：目录里没有的软件可在网页或终端许愿，服务端全网搜索 Flathub 与 GitHub 并自动导入资源库",
+          "全网搜索：搜索框右侧按钮一键去 Flathub 与 GitHub 搜索目录里没有的软件，高置信度项目自动导入资源库，搜索记录可由本地任务汇总补充目录",
           "网页资源管理器：按格式、架构、来源、分类筛选并复制下载直链",
           "客户端自动按发行版家族与 CPU 架构选择最合适的安装包",
           "HTTP Range 断点续传下载与 SHA-256 完整性校验，校验失败立即中止",
@@ -171,7 +171,7 @@
           {
             "@type": "Question",
             "name": "目录里没有我想要的软件怎么办？",
-            "acceptedAnswer": { "@type": "Answer", "text": "使用许愿池：在网页管理端「许愿池」或终端执行 lumen wish <软件名>，也可以附上 GitHub 仓库、Flathub 页面或安装包直链。服务端会先查本地目录，再搜索 Flathub 与 GitHub 公开接口；找到带 Linux 安装包的高置信度项目会自动导入资源库并同步最新下载链接，匹配不确定时列出候选由你确认，导入后的应用随定时同步持续更新。" }
+            "acceptedAnswer": { "@type": "Answer", "text": "点探索页搜索框右侧的「全网搜索」按钮（或终端执行 lumen websearch <软件名>），也可以粘贴 GitHub 仓库、Flathub 页面或安装包直链。服务端会先查本地目录，再搜索 Flathub 与 GitHub 公开接口；找到带 Linux 安装包的高置信度项目会自动导入资源库并同步最新下载链接，匹配不确定时在弹窗里列出候选由你确认；每次搜索都会记入服务端，本地任务（scripts/search_digest.py）定时汇总后把新软件补进目录。" }
           },
           {
             "@type": "Question",
@@ -404,8 +404,8 @@
           </article>
           <article class="feature reveal">
             <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-sparkles"/></svg></div>
-            <h3>许愿池：全网找包，自动收录</h3>
-            <p>目录里没有的软件？在网页或终端许愿即可：服务端先查本地目录，再搜索 Flathub 与 GitHub，命中带 Linux 安装包的匹配项目会自动导入资源库、立即同步下载链接，并纳入之后的定时更新；多个候选时由你确认。</p>
+            <h3>全网搜索：一键找包，自动收录</h3>
+            <p>目录里没有的软件？点搜索框右侧的「全网搜索」即可：服务端先查本地目录，再搜索 Flathub 与 GitHub，命中带 Linux 安装包的匹配项目会自动导入资源库、立即同步下载链接，并纳入之后的定时更新；多个候选时在弹窗里由你确认。搜索记录留存服务端，本地任务定时汇总补充目录。</p>
           </article>
           <article class="feature reveal">
             <div class="feature-icon"><svg class="icon" aria-hidden="true"><use href="#i-code"/></svg></div>
@@ -939,7 +939,7 @@ lumen sync --wait" aria-label="复制客户端常用命令">
           <details class="faq-item reveal">
             <summary>目录里没有我想要的软件怎么办？<span class="plus" aria-hidden="true"></span></summary>
             <div class="faq-body">
-              <p>用「许愿池」：在网页管理端「许愿池」提交软件名，或在终端执行 <code>lumen wish &lt;软件名&gt;</code>，也可以附上 GitHub 仓库、Flathub 页面或安装包直链。</p>
+              <p>点探索页搜索框右侧的「全网搜索」按钮，或在终端执行 <code>lumen websearch &lt;软件名&gt;</code>，也可以粘贴 GitHub 仓库、Flathub 页面或安装包直链。</p>
               <p>服务端会先查本地目录，再搜索 Flathub 与 GitHub 的公开接口；找到带 Linux 安装包的高置信度项目会自动导入资源库、立即同步最新下载链接，并纳入每 30 分钟的定时更新。匹配不确定时会列出候选，由你一键确认后导入。</p>
             </div>
           </details>

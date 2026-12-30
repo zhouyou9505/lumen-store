@@ -29,7 +29,7 @@
 - **实时同步**：默认每 30 分钟抓取 GitHub Releases API（ETag 条件请求）、Flathub AppStream / Stats API，以及 Cursor（www.cursor.com/api/download）与 WorkBuddy（www.codebuddy.cn/v2/update）的官方 JSON 更新接口；记录版本历史、发布时间、发布说明、变更与错误。
 - **中文应用开箱即用**：微信、QQ、钉钉、WPS Office、腾讯会议、百度网盘、网易云音乐、迅雷（来自 Flathub）；Telegram 桌面版同样在列；另有 Clash Verge Rev、Cursor、WorkBuddy。
 - **网页管理端**：探索（精选轮播、分类/来源筛选、卡片目录）、最近更新（首次收录 vs 版本更新）、资源管理器（统计、按格式/架构/来源/分类筛选、排序、分页、复制下载直链）、同步与安装动态、应用详情抽屉、安装引导弹窗；桌面与移动端自适应。
-- **REST API**：`/api/status`、`/api/apps`、`/api/apps/{slug}`、`/api/resources`、`/api/updates`、`/api/activity`、`/api/icon/{slug}`、`POST /api/sync`、`POST /api/install-events`、`/install.sh`、`/client/lumen.py`。
+- **REST API**：`/api/status`、`/api/apps`、`/api/apps/{slug}`、`/api/resources`、`/api/updates`、`/api/activity`、`/api/icon/{slug}`、`POST /api/sync`、`POST /api/install-events`、`/api/websearch`、`/api/websearch/{id}`、`POST /api/websearch`、`/install.sh`、`/client/lumen.py`。
 - **自动选包**：先按 CPU 架构过滤（amd64 / arm64 / armhf），再按发行版家族偏好（Debian 系 `deb → flatpak → appimage → archive`；Fedora/RHEL 系 `rpm → flatpak → appimage → archive`；Arch 系 `pkg → flatpak → appimage → archive`）与文件名评分选择；支持 `--format`、`--arch`、`--resource` 覆盖，`--dry-run` 预览理由。
 - **下载与校验**：HTTP Range 断点续传（保留 `.part`），内容长度校验，SHA-256 校验失败立即删除并中止，Flatpak 由仓库 GPG 验签。
 - **安装**：
@@ -39,7 +39,7 @@
   - Flatpak → `flatpak install --user --noninteractive --from <flatpakref>`
   - AppImage → 复制到 `~/.local/bin/<slug>.AppImage` 并生成桌面入口
   - tar 归档（tar.gz / tar.xz / tar.zst）→ 解压到 `~/.local/opt/lumen/<slug>`，自动识别主程序（参考包内 `.desktop` 的 `Exec`、ELF/`#!`、目录层级与名称评分），软链到 `~/.local/bin`，生成桌面入口；覆盖升级失败时保留旧版本
-- **许愿池**：目录里没有的软件可在网页或终端 `lumen wish <关键词>` 许愿（可附 GitHub / Flathub / 安装包直链）；服务端先查本地目录，再搜索 Flathub 与 GitHub 公开接口，高置信度且带 Linux 安装包的项目自动导入资源库并立即同步，候选不确定时由用户确认；记录持久化在 SQLite `wishes` 表，导入的应用随定时同步持续更新。
+- **全网搜索**：探索页搜索框右侧有「全网搜索」按钮（终端对应 `lumen websearch <关键词>`，可附 GitHub / Flathub / 安装包直链）；服务端先查本地目录，再搜索 Flathub 与 GitHub 公开接口，高置信度且带 Linux 安装包的项目自动导入资源库并立即同步，候选不确定时在弹窗里由用户确认；搜索记录持久化在 SQLite `web_searches` 表，本地任务 `scripts/search_digest.py`（或 `lumen-digest.timer` 每小时）汇总成待补充清单，供维护者补进 `server/catalog.py`。
 - **安装回传**：成功或失败均 `POST /api/install-events`（应用、版本、资源、格式、状态、原因、`client_id`、`client_os`），可在管理端「同步与安装动态」查看；`LUMEN_NO_REPORT=1` 可关闭。
 
 ## 快速开始
@@ -63,22 +63,23 @@ lumen search browser
 lumen install obsidian --dry-run
 lumen install obsidian
 lumen sync --wait
-lumen wish Zotero               # 许愿：全网搜索并自动收录目录里没有的软件
-lumen wish --list               # 查看许愿记录与状态
+lumen websearch typora          # 全网搜索：去 GitHub / Flathub 找并自动收录目录里没有的软件
+lumen websearch --list          # 查看搜索记录与状态
 ```
 
 常用客户端参数：`--format {deb,rpm,pkg,appimage,flatpak,archive}`、`--arch {amd64,arm64,armhf}`、`--resource ID`、`--dry-run`、`--yes`、`--server URL`。
 
-服务端环境变量：`LUMEN_HOST`（默认 `0.0.0.0`）、`LUMEN_PORT` / `PORT`（默认 8787）、`LUMEN_DATA_DIR`（默认 `./data`）、`LUMEN_SYNC_INTERVAL`（默认 1800 秒）、`LUMEN_SYNC_ON_START`、`GITHUB_TOKEN`（建议配置，未认证 60 次/小时 → 认证 5000 次/小时）、`LUMEN_ADMIN_TOKEN`（保护 `POST /api/sync`）、`LUMEN_HTTP_TIMEOUT`、`LUMEN_SYNC_WORKERS`。
+服务端环境变量：`LUMEN_HOST`（默认 `0.0.0.0`）、`LUMEN_PORT` / `PORT`（默认 8787）、`LUMEN_DATA_DIR`（默认 `./data`）、`LUMEN_SYNC_INTERVAL`（默认 1800 秒）、`LUMEN_SYNC_ON_START`、`GITHUB_TOKEN`（建议配置，未认证 60 次/小时 → 认证 5000 次/小时）、`LUMEN_ADMIN_TOKEN`（保护 `POST /api/sync`）、`LUMEN_HTTP_TIMEOUT`、`LUMEN_SYNC_WORKERS`、`LUMEN_WEB_SEARCH`。
 
 客户端环境变量：`LUMEN_SERVER`、`LUMEN_CLIENT_ID`、`LUMEN_NO_REPORT=1`、`LUMEN_NO_PKEXEC=1`、`LUMEN_DEBUG=1`。
 
 ## 项目结构
 
-- `server/`：`main.py` 入口、`config.py` 配置、`catalog.py` 53 款应用目录、`sources.py` 上游抓取与归一化、`database.py` SQLite、`sync.py` 同步调度与图标缓存、`wishes.py` 许愿池（本地匹配、全网搜索、自动导入）、`api.py` REST API + 静态资源 + `install.sh`
+- `server/`：`main.py` 入口、`config.py` 配置、`catalog.py` 53 款应用目录、`sources.py` 上游抓取与归一化、`database.py` SQLite、`sync.py` 同步调度与图标缓存、`websearch.py` 全网搜索（本地匹配、Flathub/GitHub 搜索评分、自动导入与候选确认）、`api.py` REST API + 静态资源 + `install.sh`
 - `web/`：网页管理端（原生 HTML/CSS/JS 单页应用）
 - `client/lumen.py`：单文件 Linux 客户端
-- `tests/`：`server_checks.py`（37 项）、`client_e2e.py`（55 项）、`ui_e2e.mjs`（45 项）
+- `scripts/search_digest.py`：本地任务，汇总全网搜索记录 → 待补充软件清单（含 catalog 草稿）；`deploy/lumen-digest.timer` 每小时自动运行
+- `tests/`：`server_checks.py`（55 项）、`client_e2e.py`（58 项）、`ui_e2e.mjs`（52 项）
 - `site/`：本项目官网（部署在 GitHub Pages）
 - `data/`：运行时 SQLite 数据库与图标缓存
 - `docs/screens/`：界面截图
